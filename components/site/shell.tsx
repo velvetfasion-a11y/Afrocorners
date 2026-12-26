@@ -9,6 +9,7 @@ import type { Product, SiteContent } from "@/lib/types";
 import { cartKey } from "@/lib/variants";
 import { BagDrawer } from "./bag";
 import { useCustomerSession, type ShopAccount } from "./customer-auth";
+import { KenteRibbon, MudclothPattern } from "./motifs";
 import { StoreCard, useNow } from "./store-bits";
 
 type Cart = Record<string, number>;
@@ -52,28 +53,29 @@ const NAV = [
 function Header({ onMenu, onSearch, onBag }: { onMenu: () => void; onSearch: () => void; onBag: () => void }) {
   const { count } = useShop();
   return (
-    <header className="border-b border-[rgba(0,0,0,0.06)] bg-white/80 backdrop-blur-xl">
+    <header className="bg-[#0E3B2C]/95 text-[#F7F1E6] backdrop-blur-xl">
+      <KenteRibbon />
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16 md:px-6">
         <button type="button" className="grid h-11 w-11 place-items-center rounded-full md:hidden" aria-label="Meny" onClick={onMenu}>
           <Menu className="h-5 w-5" />
         </button>
-        <Link href="/" className="shop-display text-[1.15rem] tracking-[-0.04em] md:text-[1.25rem]">AfroCorner</Link>
-        <nav className="ml-6 hidden items-center gap-5 text-sm text-[#1d1d1f] md:flex">
+        <Link href="/" className="shop-display text-[1.2rem] tracking-[-0.03em] text-[#F2B84B] md:text-[1.35rem]">AfroCorner</Link>
+        <nav className="ml-6 hidden items-center gap-5 text-sm md:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-[#1d1d1f]/80 hover:text-[#1d1d1f]">{item.label}</Link>
+            <Link key={item.href} href={item.href} className="text-[#F7F1E6]/85 hover:text-[#F2B84B]">{item.label}</Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#f5f5f7]" aria-label="Sök" onClick={onSearch}>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="Sök" onClick={onSearch}>
             <Search className="h-5 w-5" />
           </button>
-          <Link href="/konto" className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#f5f5f7]" aria-label="Konto">
+          <Link href="/konto" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="Konto">
             <User className="h-5 w-5" />
           </Link>
-          <Link href="/favoriter" className="hidden h-11 w-11 place-items-center rounded-full hover:bg-[#f5f5f7] sm:grid" aria-label="Favoriter">
+          <Link href="/favoriter" className="hidden h-11 w-11 place-items-center rounded-full hover:bg-white/10 sm:grid" aria-label="Favoriter">
             <Heart className="h-5 w-5" />
           </Link>
-          <button type="button" className="relative ml-1 inline-flex h-10 items-center gap-2 rounded-full bg-[#1d1d1f] px-3 text-sm font-medium text-white" aria-label={`Beställning, ${count} varor`} onClick={onBag}>
+          <button type="button" className="relative ml-1 inline-flex h-10 items-center gap-2 rounded-full bg-[#E5A93B] px-3 text-sm font-semibold text-[#18120E]" aria-label={`Beställning, ${count} varor`} onClick={onBag}>
             <ShoppingBag className="h-4 w-4" />
             <span>{count}</span>
           </button>
@@ -95,11 +97,12 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60]">
-      <button type="button" className="absolute inset-0 bg-black/30" aria-label="Stäng meny" onClick={onClose} />
-      <div className="absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col bg-white">
+      <button type="button" className="absolute inset-0 bg-[#18120E]/45" aria-label="Stäng meny" onClick={onClose} />
+      <div className="absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col bg-[#F7F1E6]">
+        <KenteRibbon />
         <div className="flex items-center justify-between px-4 py-3">
-          <p className="shop-display text-2xl">Meny</p>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#f5f5f7]" aria-label="Stäng" onClick={onClose}>
+          <p className="shop-display text-2xl text-[#0E3B2C]">Meny</p>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white" aria-label="Stäng" onClick={onClose}>
             <X />
           </button>
         </div>
@@ -108,15 +111,15 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
         </form>
         <nav className="mt-3 flex-1 overflow-y-auto px-3">
           {content.categories.map((category) => (
-            <Link key={category.id} href={category.href} onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 text-base hover:bg-[#f5f5f7]">
+            <Link key={category.id} href={category.href} onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 text-base hover:bg-white">
               {category.name}
             </Link>
           ))}
-          <Link href="/erbjudanden" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-[#f5f5f7]">Aktuella erbjudanden</Link>
-          <Link href="/konto" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-[#f5f5f7]">Konto</Link>
-          <Link href="/favoriter" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-[#f5f5f7]">Favoriter</Link>
+          <Link href="/erbjudanden" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Aktuella erbjudanden</Link>
+          <Link href="/konto" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Konto</Link>
+          <Link href="/favoriter" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Favoriter</Link>
         </nav>
-        <div className="max-h-[42%] space-y-3 overflow-y-auto border-t border-[rgba(0,0,0,0.06)] px-4 py-4">
+        <div className="max-h-[42%] space-y-3 overflow-y-auto border-t border-[#EAE4DC] px-4 py-4">
           {content.stores.map((store) => (
             <StoreCard key={store.id} store={store} now={now} dense />
           ))}
@@ -128,39 +131,49 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 function Footer() {
   const { content } = useShop();
+  const now = useNow();
   return (
-    <footer className="mt-20 border-t border-[rgba(0,0,0,0.06)] bg-[#fbfbfd]">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4 md:px-6">
-        <div>
-          <p className="shop-display text-xl">AfroCorner</p>
-          <p className="mt-3 text-sm leading-6 text-[#6e6e73]">{content.footerAbout}</p>
+    <footer className="relative mt-16 overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
+      <MudclothPattern id="mudcloth-footer" opacity={0.07} />
+      <KenteRibbon />
+      <div className="relative mx-auto max-w-6xl px-4 py-12 md:px-6">
+        <div className="grid gap-4 md:grid-cols-2">
+          {content.stores.map((store) => (
+            <StoreCard key={store.id} store={store} now={now} />
+          ))}
         </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6e6e73]">Handla</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {content.categories.map((category) => (
-              <li key={category.id}><Link href={category.href} className="hover:underline">{category.name}</Link></li>
-            ))}
-            <li><Link href="/erbjudanden" className="hover:underline">Erbjudanden</Link></li>
-          </ul>
+        <div className="mt-10 grid gap-8 md:grid-cols-4">
+          <div>
+            <p className="shop-display text-xl text-[#F2B84B]">AfroCorner</p>
+            <p className="mt-3 text-sm leading-6 text-[#F7F1E6]/75">{content.footerAbout}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Handla</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {content.categories.map((category) => (
+                <li key={category.id}><Link href={category.href} className="hover:underline">{category.name}</Link></li>
+              ))}
+              <li><Link href="/erbjudanden" className="hover:underline">Erbjudanden</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Butiker</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {content.stores.map((store) => (
+                <li key={store.id}><Link href="/hitta-oss" className="hover:underline">{store.name.replace("AfroCorner ", "")}</Link></li>
+              ))}
+              <li><Link href="/hitta-oss" className="hover:underline">Öppettider</Link></li>
+            </ul>
+          </div>
+          <div className="text-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Kund</p>
+            <p className="mt-3"><Link href="/konto" className="hover:underline">Konto</Link></p>
+            <p className="mt-2"><a className="hover:underline" href={`tel:${content.ownerPhone}`}>{content.ownerPhone}</a></p>
+            <p className="mt-2"><a className="hover:underline" href={`mailto:${content.footerEmail}`}>{content.footerEmail}</a></p>
+          </div>
         </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6e6e73]">Butiker</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {content.stores.map((store) => (
-              <li key={store.id}><Link href="/hitta-oss" className="hover:underline">{store.name.replace("AfroCorner ", "")}</Link></li>
-            ))}
-            <li><Link href="/hitta-oss" className="hover:underline">Öppettider</Link></li>
-          </ul>
-        </div>
-        <div className="text-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6e6e73]">Kund</p>
-          <p className="mt-3"><Link href="/konto" className="hover:underline">Konto</Link></p>
-          <p className="mt-2"><a className="hover:underline" href={`tel:${content.ownerPhone}`}>{content.ownerPhone}</a></p>
-          <p className="mt-2"><a className="hover:underline" href={`mailto:${content.footerEmail}`}>{content.footerEmail}</a></p>
-        </div>
+        <p className="mt-10 text-xs text-[#F7F1E6]/60">© {new Date().getFullYear()} AfroCorner · Betalning sker via länk från butiken.</p>
       </div>
-      <p className="mx-auto max-w-6xl px-4 pb-8 text-xs text-[#6e6e73] md:px-6">© {new Date().getFullYear()} AfroCorner · Betalning sker via länk från butiken.</p>
     </footer>
   );
 }
@@ -273,14 +286,14 @@ export function ShopShell({
         </div>
         <div aria-hidden style={{ height: "var(--header-h)" }} />
         {banner && (
-          <Link href="/konto" className="block bg-[#f5f5f7] py-2 text-center text-sm font-medium text-[#1d1d1f]">
+          <Link href="/konto" className="block bg-[#E5A93B] py-2 text-center text-sm font-semibold text-[#18120E]">
             {banner}
           </Link>
         )}
         <NavDrawer open={menu} onClose={() => setMenu(false)} />
         <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} />
         {searchOpen && (
-          <div className="fixed inset-x-0 z-40 border-b border-[rgba(0,0,0,0.06)] bg-white/90 backdrop-blur-xl" style={{ top: "var(--header-h)" }}>
+          <div className="fixed inset-x-0 z-40 border-b border-[#EAE4DC] bg-[#F7F1E6]/95 backdrop-blur-xl" style={{ top: "var(--header-h)" }}>
             <form className="mx-auto flex max-w-6xl gap-2 px-4 py-3 md:px-6" onSubmit={(event) => { event.preventDefault(); setSearchOpen(false); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
               <input className="shop-field" autoFocus placeholder="Sök hårvård, kryddor, korgar…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök i butiken" />
               <button type="submit" className="shop-btn h-12 shrink-0 px-5 text-sm font-medium">Sök</button>

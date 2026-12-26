@@ -139,8 +139,8 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
   if (lines.length === 0 && !order) {
     return (
       <div className="py-10 text-center">
-        <p className="text-[#6e6e73]">Beställningen är tom.</p>
-        <Link href="/#sortiment" className="mt-4 inline-flex h-11 items-center rounded-full bg-[#1d1d1f] px-5 text-sm font-medium text-white">Till sortimentet</Link>
+        <p className="text-[#6A5648]">Beställningen är tom.</p>
+        <Link href="/#sortiment" className="mt-4 inline-flex h-11 items-center rounded-full bg-[#0E3B2C] px-5 text-sm font-medium text-[#F2B84B]">Till sortimentet</Link>
       </div>
     );
   }
@@ -151,16 +151,16 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
         {!order && (
           <ul className="space-y-3">
             {lines.map((line) => (
-              <li key={line.key} className="flex gap-3 rounded-[18px] bg-[#f5f5f7] p-3">
+              <li key={line.key} className="flex gap-3 rounded-[18px] border border-[#EAE4DC] bg-white p-3">
                 <img src={variantImage(line.product, line.variant)} alt="" className="h-20 w-20 rounded-2xl bg-white object-contain" />
                 <div className="min-w-0 flex-1">
                   <Link href={`/produkt/${line.product.slug}`} className="font-medium tracking-[-0.02em]">{variantTitle(line.product, line.variant)}</Link>
-                  <p className="text-sm text-[#6e6e73]">{sek(line.price)}</p>
+                  <p className="text-sm text-[#6A5648]">{sek(line.price)}</p>
                   <div className="mt-2 flex items-center gap-2">
-                    <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-label="Minska" onClick={() => setQty(line.product.id, line.qty - 1, line.variant?.id)}><Minus className="h-4 w-4" /></button>
+                    <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-[#F7F1E6]" aria-label="Minska" onClick={() => setQty(line.product.id, line.qty - 1, line.variant?.id)}><Minus className="h-4 w-4" /></button>
                     <span className="w-5 text-center text-sm">{line.qty}</span>
-                    <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-label="Öka" onClick={() => setQty(line.product.id, line.qty + 1, line.variant?.id)}><Plus className="h-4 w-4" /></button>
-                    <button type="button" className="ml-auto text-sm text-[#6e6e73]" onClick={() => setQty(line.product.id, 0, line.variant?.id)}>Ta bort</button>
+                    <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-[#F7F1E6]" aria-label="Öka" onClick={() => setQty(line.product.id, line.qty + 1, line.variant?.id)}><Plus className="h-4 w-4" /></button>
+                    <button type="button" className="ml-auto text-sm text-[#6A5648]" onClick={() => setQty(line.product.id, 0, line.variant?.id)}>Ta bort</button>
                   </div>
                 </div>
               </li>
@@ -168,9 +168,9 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
           </ul>
         )}
         {order && (
-          <div className="rounded-[18px] bg-[#f5f5f7] p-4">
+          <div className="rounded-[18px] border border-[#EAE4DC] bg-[#F7F1E6] p-4">
             <p className="font-semibold">Order {order.number} är sparad.</p>
-            <p className="mt-1 text-sm text-[#6e6e73]">Skicka meddelandet till butiken om det inte redan öppnats.</p>
+            <p className="mt-1 text-sm text-[#6A5648]">Skicka meddelandet till butiken om det inte redan öppnats.</p>
             <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl bg-white p-3 text-sm">{message}</pre>
           </div>
         )}
@@ -179,19 +179,19 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
         {!order && (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={`h-12 rounded-full text-sm font-medium ${fulfilment === "pickup" ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7]"}`} onClick={() => setFulfilment("pickup")}>Hämta i butik</button>
-              <button type="button" className={`h-12 rounded-full text-sm font-medium ${fulfilment === "delivery" ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7]"}`} onClick={() => setFulfilment("delivery")}>Hemleverans</button>
+              <button type="button" className={`h-12 rounded-full text-sm font-medium ${fulfilment === "pickup" ? "bg-[#0E3B2C] text-[#F2B84B]" : "bg-[#F7F1E6]"}`} onClick={() => setFulfilment("pickup")}>Hämta i butik</button>
+              <button type="button" className={`h-12 rounded-full text-sm font-medium ${fulfilment === "delivery" ? "bg-[#0E3B2C] text-[#F2B84B]" : "bg-[#F7F1E6]"}`} onClick={() => setFulfilment("delivery")}>Hemleverans</button>
             </div>
             {fulfilment === "pickup" ? (
               <div className="grid gap-2">
                 {content.stores.map((store) => (
-                  <button type="button" key={store.id} className={`rounded-[18px] border p-3 text-left ${storeId === store.id ? "border-[#1d1d1f] bg-white" : "border-[rgba(0,0,0,0.06)] bg-[#fbfbfd]"}`} onClick={() => setStoreId(store.id)}>
+                  <button type="button" key={store.id} className={`rounded-[18px] border bg-white p-3 text-left ${storeId === store.id ? "border-[#0E3B2C]" : "border-[#EAE4DC]"}`} onClick={() => setStoreId(store.id)}>
                     <StoreLines store={store} compact />
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[#6e6e73]">Fri frakt över {content.freeShippingThreshold} kr vid hemleverans.</p>
+              <p className="text-sm text-[#6A5648]">Fri frakt över {content.freeShippingThreshold} kr vid hemleverans.</p>
             )}
             <label className="block text-sm font-medium">Namn<input className="shop-field mt-1" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} /></label>
             <label className="block text-sm font-medium">Telefon<input className="shop-field mt-1" inputMode="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} /></label>
@@ -206,17 +206,17 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
             )}
           </>
         )}
-        <div className="rounded-[18px] bg-[#f5f5f7] p-4">
-          {deal && <p className="text-sm text-[#1d1d1f]">{deal.title}: −{sek(deal.discount)}</p>}
-          {!account && <p className="text-sm text-[#6e6e73]"><Link href="/konto" className="underline">Logga in</Link> för att se dina rabatter.</p>}
-          <p className="mt-1 text-sm text-[#6e6e73]">Att betala hos butiken</p>
-          <p className="shop-display text-3xl">{sek(order?.total ?? total)}</p>
-          <p className="mt-2 text-sm text-[#6e6e73]">Ingen betalning här. Butiken skickar en länk.</p>
+        <div className="rounded-[18px] border border-[#E5A93B]/40 bg-white p-4">
+          {deal && <p className="text-sm text-[#0E3B2C]">{deal.title}: −{sek(deal.discount)}</p>}
+          {!account && <p className="text-sm text-[#6A5648]"><Link href="/konto" className="underline">Logga in</Link> för att se dina rabatter.</p>}
+          <p className="mt-1 text-sm text-[#6A5648]">Att betala hos butiken</p>
+          <p className="shop-display text-3xl text-[#0E3B2C]">{sek(order?.total ?? total)}</p>
+          <p className="mt-2 text-sm text-[#6A5648]">Ingen betalning här. Butiken skickar en länk.</p>
         </div>
         {error && <p className="text-sm text-red-700">{error}</p>}
-        {note && <p className="text-sm text-[#1d1d1f]">{note}</p>}
+        {note && <p className="text-sm text-[#18120E]">{note}</p>}
         <button type="button" disabled={busy} className="h-12 w-full rounded-full bg-[#128C7E] text-sm font-semibold text-white disabled:opacity-50" onClick={() => send("whatsapp")}>Beställ via WhatsApp</button>
-        <button type="button" disabled={busy} className="h-12 w-full rounded-full border border-[#1d1d1f] text-sm font-semibold disabled:opacity-50" onClick={() => send("sms")}>Beställ via SMS</button>
+        <button type="button" disabled={busy} className="h-12 w-full rounded-full border border-[#0E3B2C] text-sm font-semibold text-[#0E3B2C] disabled:opacity-50" onClick={() => send("sms")}>Beställ via SMS</button>
       </div>
     </div>
   );
@@ -231,10 +231,11 @@ export function BagDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <div className="fixed inset-0 z-[70]">
       <button type="button" className="absolute inset-0 bg-black/30 backdrop-blur-sm" aria-label="Stäng beställning" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-[28px] bg-white shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(100%,28rem)] md:rounded-none">
+      <div className="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(100%,28rem)] md:rounded-none">
+        <div className="h-1.5 bg-[linear-gradient(90deg,#0E3B2C_0_25%,#E5A93B_25%_50%,#C44927_50%_75%,#18120E_75%_100%)]" aria-hidden="true" />
         <div className="flex items-center justify-between px-5 py-4">
-          <p className="shop-display text-2xl">Beställning</p>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#f5f5f7]" aria-label="Stäng" onClick={onClose}><X className="h-5 w-5" /></button>
+          <p className="shop-display text-2xl text-[#0E3B2C]">Beställning</p>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#F7F1E6]" aria-label="Stäng" onClick={onClose}><X className="h-5 w-5" /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 pb-8">
           <OrderForm compact />

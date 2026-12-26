@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { sek, toE164, unitPrice } from "@/lib/format";
+import { storeStatus } from "@/lib/hours";
+import { whatsappUrl } from "@/lib/orders";
 import { homepageTiles } from "@/lib/types";
-import { priceSpan } from "@/lib/variants";
+import { hasVariants, priceSpan } from "@/lib/variants";
+import { CultureMarquee, MudclothPattern } from "./motifs";
 import { ProductGrid } from "./product-card";
 import { useShop } from "./shell";
 import { StoreCard, useNow } from "./store-bits";
-import { storeStatus } from "@/lib/hours";
 
 type Sort = "ordning" | "pris-lag" | "pris-hog" | "namn";
 
@@ -37,18 +40,21 @@ export function HomePage() {
   }, [products, filter, query, sort]);
 
   const spotlight = products.find((product) => product.news) ?? products[0];
+  const spotlightPrice = spotlight ? (hasVariants(spotlight) ? priceSpan(spotlight) : { amount: unitPrice(spotlight), from: false }) : null;
+  const askUrl = whatsappUrl(toE164(content.ownerPhone), "Hej AfroCorner! Jag saknar en ingrediens från hemlandet. Kan ni hjälpa mig?");
 
   return (
     <div>
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:px-6 md:py-20">
+      <section className="relative overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
+        <MudclothPattern id="mudcloth-hero" opacity={0.08} />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:px-6 md:py-16">
           <div>
-            <p className="text-sm font-medium text-[#6e6e73]">Fittja & Märsta</p>
-            <h1 className="shop-display mt-3 max-w-xl text-[2.6rem] leading-[0.95] text-[#1d1d1f] md:text-6xl">
-              Afrikanska och karibiska matvaror och hårvård.
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E5A93B]">Fittja & Märsta · Smaken av hemma</p>
+            <h1 className="shop-display mt-4 max-w-xl text-[2.5rem] leading-[0.98] text-white md:text-6xl">
+              Äkta smaker från Afrika & Karibien — mitt i Stockholm.
             </h1>
-            <p className="mt-5 max-w-md text-lg leading-7 text-[#6e6e73]">
-              Handla i butik eller beställ via WhatsApp och SMS. Betalningen sker med en länk från butiken.
+            <p className="mt-5 max-w-lg text-lg leading-7 text-[#F7F1E6]/80">
+              Riktiga råvaror till hemmamat, gemenskap och hårvård. Handla i butik eller beställ via WhatsApp och SMS. Betalningen sker med en länk från butiken.
             </p>
             <div className="mt-6 flex flex-col gap-2">
               {content.stores.map((store) => {
@@ -56,32 +62,35 @@ export function HomePage() {
                 const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
                 return (
                   <p key={store.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium">{store.name.replace("AfroCorner ", "")}</span>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.open ? "bg-[#e8f6ee] text-[#1d7a46]" : "bg-[#f5f5f7] text-[#6e6e73]"}`}>
+                    <span className="font-medium text-white">{store.name.replace("AfroCorner ", "")}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.open ? "bg-[#E5A93B] text-[#18120E]" : "bg-white/10 text-[#F7F1E6]"}`}>
                       {status.open ? "Öppen nu" : "Stängt"}
                     </span>
-                    <span className="text-[#1d1d1f]">Idag {today}</span>
+                    <span className="text-[#F2B84B]">Idag {today}</span>
                   </p>
                 );
               })}
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#sortiment" className="shop-btn inline-flex h-12 items-center px-6 text-sm font-medium">Handla</a>
-              <Link href="/hitta-oss" className="inline-flex h-12 items-center rounded-full bg-[#f5f5f7] px-6 text-sm font-medium">Hitta oss</Link>
+              <a href="#sortiment" className="inline-flex h-12 items-center rounded-full bg-[#E5A93B] px-6 text-sm font-semibold text-[#18120E]">Utforska butiken</a>
+              <Link href="/hitta-oss" className="inline-flex h-12 items-center rounded-full border border-[#F2B84B]/50 px-6 text-sm font-medium text-white">Våra butiker</Link>
             </div>
           </div>
-          {spotlight && (
-            <Link href={`/produkt/${spotlight.slug}`} className="block overflow-hidden rounded-[28px] bg-[#f5f5f7] p-6 md:p-10">
-              <p className="text-sm text-[#6e6e73]">Utvalt</p>
+          {spotlight && spotlightPrice && (
+            <Link href={`/produkt/${spotlight.slug}`} className="block overflow-hidden rounded-[28px] border border-[#E5A93B]/40 bg-white p-5 text-[#18120E] shadow-[0_20px_50px_rgba(0,0,0,0.25)] md:p-7">
+              <p className="inline-flex rounded-full bg-[#C44927] px-3 py-1 text-xs font-semibold text-white">Utvalt från hyllan</p>
               <img src={spotlight.images[0]} alt={spotlight.name} className="mx-auto mt-4 aspect-square w-full max-w-sm object-contain" />
-              <p className="shop-display mt-4 text-2xl">{spotlight.name}</p>
+              <p className="shop-display mt-4 text-2xl text-[#0E3B2C]">{spotlight.name}</p>
+              <p className="mt-1 text-sm font-semibold text-[#C44927]">{spotlightPrice.from ? `Från ${sek(spotlightPrice.amount)}` : sek(spotlightPrice.amount)}</p>
             </Link>
           )}
         </div>
       </section>
 
-      <section id="sortiment" className="scroll-mt-20 bg-[#fbfbfd] py-8 md:py-12">
-        <div className="sticky top-[var(--header-h)] z-30 border-y border-[rgba(0,0,0,0.06)] bg-white/85 backdrop-blur-xl">
+      <CultureMarquee />
+
+      <section id="sortiment" className="scroll-mt-20 bg-white py-8 md:py-12">
+        <div className="sticky top-[var(--header-h)] z-30 border-y border-[#EAE4DC] bg-white/90 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6">
             <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategorier">
               {([["alla", "Alla"], ["harvard", "Hårvård"], ["mat", "Mat & Specerier"], ["nyheter", "Nyheter"]] as const).map(([id, label]) => (
@@ -90,7 +99,7 @@ export function HomePage() {
                   type="button"
                   role="tab"
                   aria-selected={filter === id}
-                  className={`shop-pill h-11 shrink-0 px-4 text-sm font-medium ${filter === id ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f]"}`}
+                  className={`shop-pill h-11 shrink-0 px-4 text-sm font-medium ${filter === id ? "bg-[#0E3B2C] text-[#F2B84B]" : "bg-[#F7F1E6] text-[#18120E]"}`}
                   onClick={() => setFilter(id)}
                 >
                   {label}
@@ -110,16 +119,21 @@ export function HomePage() {
         </div>
         <div className="mx-auto max-w-6xl px-4 pt-8 md:px-6">
           <div className="mb-6 flex items-end justify-between gap-3">
-            <h2 className="shop-display text-3xl md:text-4xl">Sortiment</h2>
-            <p className="text-sm text-[#6e6e73]">{visible.length} varor</p>
+            <h2 className="shop-display text-3xl text-[#0E3B2C] md:text-4xl">Sortiment</h2>
+            <p className="text-sm text-[#6A5648]">{visible.length} varor</p>
           </div>
           <div className="mb-8 grid grid-cols-3 gap-2 md:gap-4">
-            {tiles.map((tile) => (
-              <button key={tile.id} type="button" onClick={() => setFilter(tile.id === "nyheter" ? "nyheter" : tile.id === "harvard" ? "harvard" : "mat")} className="group text-left">
-                <span className="block overflow-hidden rounded-[18px] bg-white">
+            {tiles.map((tile, index) => (
+              <button
+                key={tile.id}
+                type="button"
+                onClick={() => setFilter(tile.id === "nyheter" ? "nyheter" : tile.id === "harvard" ? "harvard" : "mat")}
+                className="group text-left"
+              >
+                <span className={`block overflow-hidden rounded-[18px] border ${index === 1 ? "border-[#C44927]/40" : "border-[#E5A93B]/50"} bg-white`}>
                   <img src={tile.image} alt="" className="shop-card-img aspect-[4/3] w-full object-cover" />
                 </span>
-                <span className="mt-2 block text-xs font-medium md:text-sm">{tile.name}</span>
+                <span className="mt-2 block text-xs font-semibold text-[#0E3B2C] md:text-sm">{tile.name}</span>
               </button>
             ))}
           </div>
@@ -127,10 +141,36 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-white py-14">
+      <section className="relative overflow-hidden bg-[#18120E] py-16 text-[#F7F1E6]">
+        <MudclothPattern id="mudcloth-community" opacity={0.07} />
+        <div className="relative mx-auto max-w-6xl px-4 md:px-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E5A93B]">Gemenskap</p>
+          <h2 className="shop-display mt-3 max-w-2xl text-4xl text-white md:text-5xl">Mer än en butik — en mötesplats</h2>
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-[#F7F1E6]/80">
+            Hos AfroCorner hittar du gari, bönor, soppbaser, bladgrönt och kryddor från Väst-, Öst- och Centralafrika och Karibien, plus hårvård för texturerat hår. Vi tar emot dig personligt i Fittja och Märsta.
+          </p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              ["Skafferiet hemifrån", "Palmolja, fufu, black eye beans och det du lagar när det ska smaka som hemma."],
+              ["Hårvård med omsorg", "Produkter för lockar, flätor och skyddande frisyrer, valda för vardagen."],
+              ["Fråga oss direkt", "Saknar du en speciell ingrediens från hemlandet? Skriv till oss på WhatsApp så hjälper vi dig!"],
+            ].map(([title, text]) => (
+              <article key={title} className="rounded-[22px] border border-[#E5A93B]/25 bg-white/5 p-5">
+                <h3 className="shop-display text-2xl text-[#F2B84B]">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#F7F1E6]/75">{text}</p>
+              </article>
+            ))}
+          </div>
+          <a href={askUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex h-12 items-center rounded-full bg-[#128C7E] px-6 text-sm font-semibold text-white">
+            Skriv på WhatsApp
+          </a>
+        </div>
+      </section>
+
+      <section className="bg-[#F7F1E6] py-14">
         <div className="mx-auto max-w-6xl px-4 md:px-6">
-          <h2 className="shop-display text-3xl md:text-4xl">Butikerna</h2>
-          <p className="mt-2 text-[#6e6e73]">Öppettider, adress och vägbeskrivning.</p>
+          <h2 className="shop-display text-3xl text-[#0E3B2C] md:text-4xl">Butikerna</h2>
+          <p className="mt-2 text-[#6A5648]">Öppettider, adress och vägbeskrivning för Fittja och Märsta.</p>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {content.stores.map((store) => (
               <StoreCard key={store.id} store={store} now={now} />
