@@ -9,9 +9,7 @@ import type { Product, SiteContent } from "@/lib/types";
 import { cartKey } from "@/lib/variants";
 import { BagDrawer } from "./bag";
 import { useCustomerSession, type ShopAccount } from "./customer-auth";
-import { KenteRibbon, MudclothPattern } from "./motifs";
 import { StoreCard, useNow } from "./store-bits";
-import { VipPrompt } from "./vip-prompt";
 
 type Cart = Record<string, number>;
 
@@ -48,37 +46,54 @@ const NAV = [
   { href: "/kategori/harvard", label: "Hårvård" },
   { href: "/kategori/mat", label: "Mat & Specerier" },
   { href: "/nyheter", label: "Nyheter" },
-  { href: "/hitta-oss", label: "Hitta oss" },
+  { href: "/hitta-oss", label: "Butiker" },
 ];
 
-function Header({ onMenu, onSearch, onBag }: { onMenu: () => void; onSearch: () => void; onBag: () => void }) {
+function Header({
+  onMenu,
+  onSearch,
+  onBag,
+  overlay,
+}: {
+  onMenu: () => void;
+  onSearch: () => void;
+  onBag: () => void;
+  overlay: boolean;
+}) {
   const { count } = useShop();
+  const ink = overlay ? "text-white" : "text-[#111111]";
   return (
-    <header className="bg-[#0E3B2C]/75 text-[#F7F1E6] backdrop-blur-xl">
-      <KenteRibbon />
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16 md:px-6">
-        <button type="button" className="grid h-11 w-11 place-items-center rounded-full md:hidden" aria-label="Meny" onClick={onMenu}>
-          <Menu className="h-5 w-5" />
+    <header className={`transition-colors duration-300 ${overlay ? "bg-transparent text-white" : "border-b border-[#E5E5E5] bg-white text-[#111111]"}`}>
+      <div className="relative mx-auto flex h-16 max-w-[1440px] items-center px-4 md:px-8">
+        <button type="button" className={`grid h-11 w-11 place-items-center md:hidden ${ink}`} aria-label="Meny" onClick={onMenu}>
+          <Menu className="h-5 w-5" strokeWidth={1.25} />
         </button>
-        <Link href="/" className="shop-display text-[1.2rem] tracking-[-0.03em] text-[#F2B84B] md:text-[1.35rem]">AfroCorner</Link>
-        <nav className="ml-6 hidden items-center gap-5 text-sm md:flex">
+        <nav className="hidden items-center gap-6 md:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-[#F7F1E6]/85 hover:text-[#F2B84B]">{item.label}</Link>
+            <Link key={item.href} href={item.href} className={`text-[11px] font-medium uppercase tracking-[0.16em] ${ink}`}>
+              {item.label}
+            </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="Sök" onClick={onSearch}>
-            <Search className="h-5 w-5" />
+        <Link href="/" className={`absolute left-1/2 -translate-x-1/2 font-display text-[1.35rem] uppercase tracking-[0.22em] ${ink}`}>
+          Afrocorner
+        </Link>
+        <div className={`ml-auto flex items-center ${ink}`}>
+          <button type="button" className="hidden h-11 w-11 place-items-center sm:grid" aria-label="Sök" onClick={onSearch}>
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.25} />
           </button>
-          <Link href="/konto" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="Konto">
-            <User className="h-5 w-5" />
+          <Link href="/konto" className="grid h-11 w-11 place-items-center" aria-label="Konto">
+            <User className="h-[18px] w-[18px]" strokeWidth={1.25} />
           </Link>
-          <Link href="/favoriter" className="hidden h-11 w-11 place-items-center rounded-full hover:bg-white/10 sm:grid" aria-label="Favoriter">
-            <Heart className="h-5 w-5" />
+          <Link href="/favoriter" className="hidden h-11 w-11 place-items-center sm:grid" aria-label="Favoriter">
+            <Heart className="h-[18px] w-[18px]" strokeWidth={1.25} />
           </Link>
-          <button type="button" className="relative ml-1 inline-flex h-10 items-center gap-2 rounded-full bg-[#E5A93B] px-3 text-sm font-semibold text-[#18120E]" aria-label={`Beställning, ${count} varor`} onClick={onBag}>
-            <ShoppingBag className="h-4 w-4" />
-            <span>{count}</span>
+          <button type="button" className="hidden h-11 items-center px-2 text-[11px] font-medium uppercase tracking-[0.16em] md:inline-flex" aria-label={`Varukorg, ${count} varor`} onClick={onBag}>
+            Varukorg ({count})
+          </button>
+          <button type="button" className="relative grid h-11 w-11 place-items-center md:hidden" aria-label={`Varukorg, ${count} varor`} onClick={onBag}>
+            <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.25} />
+            <span className="absolute right-1 top-2 text-[10px]">{count}</span>
           </button>
         </div>
       </div>
@@ -98,29 +113,28 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60]">
-      <button type="button" className="absolute inset-0 bg-[#18120E]/45" aria-label="Stäng meny" onClick={onClose} />
-      <div className="absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col bg-[#F7F1E6]">
-        <KenteRibbon />
-        <div className="flex items-center justify-between px-4 py-3">
-          <p className="shop-display text-2xl text-[#0E3B2C]">Meny</p>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white" aria-label="Stäng" onClick={onClose}>
-            <X />
+      <button type="button" className="absolute inset-0 bg-black/30" aria-label="Stäng meny" onClick={onClose} />
+      <div className="absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col bg-white">
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-4 py-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Meny</p>
+          <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Stäng" onClick={onClose}>
+            <X strokeWidth={1.25} />
           </button>
         </div>
-        <form className="px-4" onSubmit={(event) => { event.preventDefault(); onClose(); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
-          <input className="shop-field" placeholder="Sök varor" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök" />
+        <form className="px-4 pt-4" onSubmit={(event) => { event.preventDefault(); onClose(); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
+          <input className="shop-field" placeholder="Sök produkt..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök" />
         </form>
-        <nav className="mt-3 flex-1 overflow-y-auto px-3">
+        <nav className="mt-2 flex-1 overflow-y-auto px-4">
           {content.categories.map((category) => (
-            <Link key={category.id} href={category.href} onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 text-base hover:bg-white">
+            <Link key={category.id} href={category.href} onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">
               {category.name}
             </Link>
           ))}
-          <Link href="/erbjudanden" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Aktuella erbjudanden</Link>
-          <Link href="/konto" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Konto</Link>
-          <Link href="/favoriter" onClick={onClose} className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-white">Favoriter</Link>
+          <Link href="/erbjudanden" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Erbjudanden</Link>
+          <Link href="/konto" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Konto</Link>
+          <Link href="/favoriter" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Favoriter</Link>
         </nav>
-        <div className="max-h-[42%] space-y-3 overflow-y-auto border-t border-[#EAE4DC] px-4 py-4">
+        <div className="max-h-[42%] space-y-3 overflow-y-auto border-t border-[#E5E5E5] px-4 py-4">
           {content.stores.map((store) => (
             <StoreCard key={store.id} store={store} now={now} dense />
           ))}
@@ -133,42 +147,46 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 function Footer() {
   const { content } = useShop();
   return (
-    <footer className="relative mt-10 overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
-      <MudclothPattern id="mudcloth-footer" opacity={0.07} />
-      <KenteRibbon />
-      <div className="relative mx-auto max-w-6xl px-4 py-10 md:px-6">
-        <div className="grid gap-8 md:grid-cols-4">
-          <div>
-            <p className="shop-display text-xl text-[#F2B84B]">AfroCorner</p>
-            <p className="mt-3 text-sm leading-6 text-[#F7F1E6]/75">{content.footerAbout}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Handla</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {content.categories.map((category) => (
-                <li key={category.id}><Link href={category.href} className="hover:underline">{category.name}</Link></li>
-              ))}
-              <li><Link href="/erbjudanden" className="hover:underline">Erbjudanden</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Butiker</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {content.stores.map((store) => (
-                <li key={store.id}><Link href="/hitta-oss" className="hover:underline">{store.name.replace("AfroCorner ", "")}</Link></li>
-              ))}
-              <li><Link href="/hitta-oss" className="hover:underline">Öppettider</Link></li>
-            </ul>
-          </div>
-          <div className="text-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5A93B]">Kund</p>
-            <p className="mt-3"><Link href="/konto" className="hover:underline">Konto</Link></p>
-            <p className="mt-2"><a className="hover:underline" href={`tel:${content.ownerPhone}`}>{content.ownerPhone}</a></p>
-            <p className="mt-2"><a className="hover:underline" href={`mailto:${content.footerEmail}`}>{content.footerEmail}</a></p>
-          </div>
+    <footer className="border-t border-[#E5E5E5] bg-white text-[#111111]">
+      <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-14 md:grid-cols-4 md:px-8">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Sortiment</p>
+          <ul className="mt-4 space-y-2 text-[13px] text-[#666666]">
+            {content.categories.map((category) => (
+              <li key={category.id}><Link href={category.href} className="hover:text-[#111111]">{category.name}</Link></li>
+            ))}
+            <li><Link href="/erbjudanden" className="hover:text-[#111111]">Erbjudanden</Link></li>
+          </ul>
         </div>
-        <p className="mt-10 text-xs text-[#F7F1E6]/60">© {new Date().getFullYear()} AfroCorner · Betalning sker via länk från butiken.</p>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Butiker</p>
+          <ul className="mt-4 space-y-2 text-[13px] text-[#666666]">
+            {content.stores.map((store) => (
+              <li key={store.id}><Link href="/hitta-oss" className="hover:text-[#111111]">{store.name.replace("AfroCorner ", "")}</Link></li>
+            ))}
+            <li><Link href="/hitta-oss" className="hover:text-[#111111]">Öppettider</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Kundklubb</p>
+          <ul className="mt-4 space-y-2 text-[13px] text-[#666666]">
+            <li><Link href="/#vip" className="hover:text-[#111111]">Bli medlem</Link></li>
+            <li><Link href="/konto" className="hover:text-[#111111]">Konto</Link></li>
+            <li><Link href="/favoriter" className="hover:text-[#111111]">Favoriter</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Kontakt</p>
+          <ul className="mt-4 space-y-2 text-[13px] text-[#666666]">
+            <li><a href={`tel:${content.ownerPhone}`}>{content.ownerPhone}</a></li>
+            <li><a href={`mailto:${content.footerEmail}`}>{content.footerEmail}</a></li>
+            <li>WhatsApp & SMS</li>
+          </ul>
+        </div>
       </div>
+      <p className="mx-auto max-w-[1440px] px-4 pb-8 text-[11px] uppercase tracking-[0.12em] text-[#666666] md:px-8">
+        © {new Date().getFullYear()} Afrocorner · Betalning sker via länk från butiken.
+      </p>
     </footer>
   );
 }
@@ -190,10 +208,12 @@ export function ShopShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const session = useCustomerSession(setFavorites);
   const { rememberFavorites, account, ready, configured, signIn, signOutAccount, refreshAccount } = session;
+  const overlay = pathname === "/" && !scrolled && !searchOpen && !menu;
 
   useEffect(() => {
     setProducts(initialProducts);
@@ -217,6 +237,13 @@ export function ShopShell({
     rememberFavorites(favorites);
   }, [favorites, rememberFavorites]);
   useEffect(() => { setMenu(false); setSearchOpen(false); setBagOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   useLayoutEffect(() => {
     const header = document.querySelector("[data-site-header]");
@@ -275,28 +302,27 @@ export function ShopShell({
 
   return (
     <ShopContext.Provider value={value}>
-      <div className="shop min-h-screen">
+      <div className="shop min-h-screen bg-white">
         <div data-site-header className="fixed inset-x-0 top-0 z-50">
-          <Header onMenu={() => setMenu(true)} onSearch={() => setSearchOpen(true)} onBag={() => setBagOpen(true)} />
+          <Header overlay={overlay} onMenu={() => setMenu(true)} onSearch={() => setSearchOpen(true)} onBag={() => setBagOpen(true)} />
         </div>
-        <div aria-hidden style={{ height: "var(--header-h)" }} />
+        {pathname !== "/" && <div aria-hidden style={{ height: "var(--header-h)" }} />}
         {banner && (
-          <Link href="/konto" className="block bg-[#E5A93B] py-2 text-center text-sm font-semibold text-[#18120E]">
+          <Link href="/konto" className="block border-b border-[#E5E5E5] bg-white py-2 text-center text-[11px] uppercase tracking-[0.14em] text-[#111111]">
             {banner}
           </Link>
         )}
         <NavDrawer open={menu} onClose={() => setMenu(false)} />
         <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} />
         {searchOpen && (
-          <div className="fixed inset-x-0 z-40 border-b border-[#EAE4DC] bg-[#F7F1E6]/95 backdrop-blur-xl" style={{ top: "var(--header-h)" }}>
-            <form className="mx-auto flex max-w-6xl gap-2 px-4 py-3 md:px-6" onSubmit={(event) => { event.preventDefault(); setSearchOpen(false); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
-              <input className="shop-field" autoFocus placeholder="Sök hårvård, kryddor, korgar…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök i butiken" />
-              <button type="submit" className="shop-btn h-12 shrink-0 px-5 text-sm font-medium">Sök</button>
+          <div className="fixed inset-x-0 z-40 border-b border-[#E5E5E5] bg-white" style={{ top: "var(--header-h)" }}>
+            <form className="mx-auto flex max-w-[1440px] gap-3 px-4 py-4 md:px-8" onSubmit={(event) => { event.preventDefault(); setSearchOpen(false); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
+              <input className="shop-field" autoFocus placeholder="Sök produkt..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök i butiken" />
+              <button type="submit" className="shop-btn h-12 shrink-0 px-5">Sök</button>
             </form>
           </div>
         )}
         <main>{children}</main>
-        <VipPrompt />
         <Footer />
       </div>
     </ShopContext.Provider>
