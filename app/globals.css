@@ -27,9 +27,75 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-cream);
-  color: var(--color-ink);
+  background: #ffffff;
+  color: #1d1d1f;
   font-family: var(--font-sans);
+}
+
+.shop {
+  --shop-ink: #1d1d1f;
+  --shop-muted: #6e6e73;
+  --shop-line: rgba(0, 0, 0, 0.06);
+  --shop-surface: #f5f5f7;
+  --shop-canvas: #fbfbfd;
+  color: var(--shop-ink);
+  background: #ffffff;
+}
+
+.shop-display {
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+
+.shop-pill {
+  border-radius: 999px;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.shop-pill:active {
+  transform: scale(0.98);
+}
+
+.shop-card-img {
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .shop-card-img {
+  transform: scale(1.04);
+}
+
+.shop-field {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  padding: 0.85rem 1rem;
+  color: #1d1d1f;
+  outline: none;
+}
+
+.shop-field:focus {
+  border-color: #1d1d1f;
+  box-shadow: 0 0 0 4px rgba(29, 29, 31, 0.08);
+}
+
+.shop-btn {
+  background: #1d1d1f;
+  color: #ffffff;
+  border-radius: 999px;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.shop-btn:hover {
+  background: #000000;
+}
+
+.shop-btn:active {
+  transform: scale(0.985);
+}
+
+.shop-btn:disabled {
+  opacity: 0.45;
 }
 
 nextjs-portal {

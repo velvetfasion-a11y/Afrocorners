@@ -1,133 +1,141 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { homepageTiles } from "@/lib/types";
-import { IconTextRow } from "./shell";
-import { ProductCard } from "./product-card";
+import { priceSpan } from "@/lib/variants";
+import { ProductGrid } from "./product-card";
 import { useShop } from "./shell";
+import { StoreCard, useNow } from "./store-bits";
+import { storeStatus } from "@/lib/hours";
+
+type Sort = "ordning" | "pris-lag" | "pris-hog" | "namn";
 
 export function HomePage() {
   const { content, products } = useShop();
-  const slides = content.heroSlides;
-  const [index, setIndex] = useState(0);
-  const offers = products.filter((product) => product.offer).sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 6);
-  const slide = slides[index] ?? slides[0];
+  const now = useNow();
+  const tiles = homepageTiles(content.categories);
+  const [filter, setFilter] = useState<"alla" | "harvard" | "mat" | "nyheter">("alla");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("ordning");
 
-  function go(next: number) {
-    if (slides.length === 0) return;
-    const target = (next + slides.length) % slides.length;
-    const image = new window.Image();
-    const commit = () => setIndex(target);
-    image.src = slides[target].image;
-    if (image.complete) commit();
-    else {
-      image.onload = commit;
-      image.onerror = commit;
-    }
-  }
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const list = products.filter((product) => {
+      if (filter === "harvard" && product.category !== "harvard") return false;
+      if (filter === "mat" && product.category !== "mat") return false;
+      if (filter === "nyheter" && !product.news) return false;
+      if (needle && !`${product.name} ${product.description}`.toLowerCase().includes(needle)) return false;
+      return true;
+    });
+    return list.sort((a, b) => {
+      if (sort === "pris-lag") return priceSpan(a).amount - priceSpan(b).amount;
+      if (sort === "pris-hog") return priceSpan(b).amount - priceSpan(a).amount;
+      if (sort === "namn") return a.name.localeCompare(b.name, "sv");
+      return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "sv");
+    });
+  }, [products, filter, query, sort]);
 
-  useEffect(() => {
-    if (slides.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => go(index + 1), 7000);
-    return () => window.clearInterval(id);
-    // The interval always advances from the current slide.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, slides.length]);
+  const spotlight = products.find((product) => product.news) ?? products[0];
 
   return (
     <div>
-      <section className="relative min-h-[32rem] overflow-hidden bg-bark text-[#f6efe4] md:min-h-[36rem]">
-        {slides.map((item, itemIndex) => (
-          <img
-            key={item.id}
-            src={item.image}
-            alt=""
-            className={`absolute inset-0 h-full w-full object-cover object-[72%_center] transition-opacity duration-200 ${itemIndex === index ? "opacity-100" : "opacity-0"}`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-gradient-to-r from-bark/80 via-bark/45 to-transparent" />
-        {slide && (
-          <div className="relative z-10 flex min-h-[32rem] items-center md:min-h-[36rem]">
-            <div className="wrap py-16">
-              <div className="max-w-md">
-                <p className="text-xs font-medium uppercase tracking-[0.22em] text-gold">{slide.eyebrow}</p>
-                <h1 className="mt-4 whitespace-pre-line font-display text-5xl font-medium leading-[1.05] md:text-6xl">{slide.title}</h1>
-                <p className="mt-4 max-w-sm text-base text-[#f6efe4]/90">{slide.text}</p>
-                <Link href={slide.buttonHref} className="gold-btn mt-7 inline-flex h-12 items-center rounded-full px-6 font-medium">
-                  {slide.buttonLabel} <ChevronRight className="ml-1 h-4 w-4" />
-                </Link>
-              </div>
+      <section className="bg-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:px-6 md:py-20">
+          <div>
+            <p className="text-sm font-medium text-[#6e6e73]">Fittja & Märsta</p>
+            <h1 className="shop-display mt-3 max-w-xl text-[2.6rem] leading-[0.95] text-[#1d1d1f] md:text-6xl">
+              Afrikanska och karibiska matvaror och hårvård.
+            </h1>
+            <p className="mt-5 max-w-md text-lg leading-7 text-[#6e6e73]">
+              Handla i butik eller beställ via WhatsApp och SMS. Betalningen sker med en länk från butiken.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              {content.stores.map((store) => {
+                const status = storeStatus(store, now);
+                const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
+                return (
+                  <p key={store.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{store.name.replace("AfroCorner ", "")}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.open ? "bg-[#e8f6ee] text-[#1d7a46]" : "bg-[#f5f5f7] text-[#6e6e73]"}`}>
+                      {status.open ? "Öppen nu" : "Stängt"}
+                    </span>
+                    <span className="text-[#1d1d1f]">Idag {today}</span>
+                  </p>
+                );
+              })}
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#sortiment" className="shop-btn inline-flex h-12 items-center px-6 text-sm font-medium">Handla</a>
+              <Link href="/hitta-oss" className="inline-flex h-12 items-center rounded-full bg-[#f5f5f7] px-6 text-sm font-medium">Hitta oss</Link>
             </div>
           </div>
-        )}
-        {slides.length > 1 && (
-          <>
-            <button type="button" aria-label="Föregående" className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper/80 text-ink md:grid" onClick={() => go(index - 1)}>
-              <ChevronLeft />
-            </button>
-            <button type="button" aria-label="Nästa" className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper/80 text-ink md:grid" onClick={() => go(index + 1)}>
-              <ChevronRight />
-            </button>
-            <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 gap-2">
-              {slides.map((item, itemIndex) => (
-                <button key={item.id} type="button" aria-label={`Bild ${itemIndex + 1}`} aria-current={itemIndex === index} className={`h-2 rounded-full ${itemIndex === index ? "w-6 bg-paper" : "w-2 bg-paper/60"}`} onClick={() => go(itemIndex)} />
+          {spotlight && (
+            <Link href={`/produkt/${spotlight.slug}`} className="block overflow-hidden rounded-[28px] bg-[#f5f5f7] p-6 md:p-10">
+              <p className="text-sm text-[#6e6e73]">Utvalt</p>
+              <img src={spotlight.images[0]} alt={spotlight.name} className="mx-auto mt-4 aspect-square w-full max-w-sm object-contain" />
+              <p className="shop-display mt-4 text-2xl">{spotlight.name}</p>
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <section id="sortiment" className="scroll-mt-20 bg-[#fbfbfd] py-8 md:py-12">
+        <div className="sticky top-[var(--header-h)] z-30 border-y border-[rgba(0,0,0,0.06)] bg-white/85 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6">
+            <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategorier">
+              {([["alla", "Alla"], ["harvard", "Hårvård"], ["mat", "Mat & Specerier"], ["nyheter", "Nyheter"]] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === id}
+                  className={`shop-pill h-11 shrink-0 px-4 text-sm font-medium ${filter === id ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f]"}`}
+                  onClick={() => setFilter(id)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          </>
-        )}
-      </section>
-
-      <section className="wrap py-8">
-        <IconTextRow items={content.features} />
-      </section>
-
-      <section id="kategorier" className="wrap pb-4">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
-          {homepageTiles(content.categories).map((category) => (
-            <Link key={category.id} href={category.href} className="group min-w-0 text-center">
-              <span className="relative block overflow-hidden rounded-[1.1rem] bg-cream-2 shadow-[0_8px_24px_rgba(60,40,20,0.06)] sm:rounded-[1.3rem]">
-                <img src={category.image} alt="" className="aspect-square w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-                {category.id === "nyheter" && (
-                  <span className="absolute right-1.5 top-2 rotate-6 rounded-sm bg-[#f3d392] px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-bark sm:right-2 sm:top-3 sm:px-2 sm:py-1 sm:text-[10px]">NYHETER</span>
-                )}
-              </span>
-              <span className="mt-2 block text-balance text-[11px] font-medium leading-snug text-ink sm:text-sm">{category.name} ›</span>
-            </Link>
-          ))}
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+              <input className="shop-field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Sök i sortimentet" aria-label="Sök i sortimentet" />
+              <select className="shop-field sm:w-48" value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label="Sortera">
+                <option value="ordning">Rekommenderat</option>
+                <option value="pris-lag">Lägst pris</option>
+                <option value="pris-hog">Högst pris</option>
+                <option value="namn">Namn</option>
+              </select>
+            </div>
+          </div>
         </div>
-      </section>
-
-      {content.campaigns.length > 0 && (
-        <section className="wrap py-8">
-          <div className={`grid gap-4 ${content.campaigns.length > 1 ? "lg:grid-cols-2" : ""}`}>
-            {content.campaigns.map((card) => (
-              <article key={card.id} className="grid overflow-hidden rounded-[1.6rem] bg-bark text-[#f6efe4] md:grid-cols-2">
-                <div className="flex flex-col justify-center p-6 md:p-8">
-                  <h2 className="font-display text-4xl leading-tight">{card.title}</h2>
-                  <p className="mt-3 max-w-xs text-sm text-[#f6efe4]/85">{card.text}</p>
-                  <Link href={card.buttonHref} className="gold-btn mt-6 inline-flex h-11 w-fit items-center rounded-full px-5 text-sm font-medium">
-                    {card.buttonLabel} <ChevronRight className="ml-1 h-4 w-4" />
-                  </Link>
-                </div>
-                <img src={card.image} alt="" className="h-56 w-full object-cover md:h-full" />
-              </article>
+        <div className="mx-auto max-w-6xl px-4 pt-8 md:px-6">
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <h2 className="shop-display text-3xl md:text-4xl">Sortiment</h2>
+            <p className="text-sm text-[#6e6e73]">{visible.length} varor</p>
+          </div>
+          <div className="mb-8 grid grid-cols-3 gap-2 md:gap-4">
+            {tiles.map((tile) => (
+              <button key={tile.id} type="button" onClick={() => setFilter(tile.id === "nyheter" ? "nyheter" : tile.id === "harvard" ? "harvard" : "mat")} className="group text-left">
+                <span className="block overflow-hidden rounded-[18px] bg-white">
+                  <img src={tile.image} alt="" className="shop-card-img aspect-[4/3] w-full object-cover" />
+                </span>
+                <span className="mt-2 block text-xs font-medium md:text-sm">{tile.name}</span>
+              </button>
             ))}
           </div>
-        </section>
-      )}
-
-      <section className="wrap pb-4 pt-4">
-        <div className="mb-5 flex items-end justify-between gap-3">
-          <h2 className="font-display text-4xl">Aktuella erbjudanden</h2>
-          <Link href="/erbjudanden" className="shrink-0 text-sm font-medium text-brown hover:underline">Se alla offerter →</Link>
+          <ProductGrid products={visible} />
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
-          {offers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+      </section>
+
+      <section className="bg-white py-14">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <h2 className="shop-display text-3xl md:text-4xl">Butikerna</h2>
+          <p className="mt-2 text-[#6e6e73]">Öppettider, adress och vägbeskrivning.</p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {content.stores.map((store) => (
+              <StoreCard key={store.id} store={store} now={now} />
+            ))}
+          </div>
         </div>
       </section>
     </div>

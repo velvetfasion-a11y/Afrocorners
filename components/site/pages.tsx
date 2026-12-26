@@ -2,25 +2,35 @@
 
 import { Heart, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { badgeFor, normalizeName, sek, toE164 } from "@/lib/format";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { badgeFor, normalizeName, sek } from "@/lib/format";
 import { offerSummary } from "@/lib/offers";
-import { cartKey, defaultVariant, findVariant, hasVariants, parseCartKey, storeQty, variantImage, variantPrice, variantTitle } from "@/lib/variants";
-import { buildOrderMessage, smsUrl, whatsappUrl } from "@/lib/orders";
-import type { Order, Product, StoreId } from "@/lib/types";
+import { cartKey, defaultVariant, findVariant, storeQty, variantImage, variantPrice } from "@/lib/variants";
+import type { Order } from "@/lib/types";
+import { OrderForm } from "./bag";
 import { ProductGrid } from "./product-card";
-import { StoreCard, StoreLines, useNow } from "./store-bits";
+import { StoreCard, useNow } from "./store-bits";
 import { useShop } from "./shell";
+import { useEffect } from "react";
+
+function PageIntro({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="mb-8">
+      <h1 className="shop-display text-4xl md:text-5xl">{title}</h1>
+      {text && <p className="mt-2 text-[#6e6e73]">{text}</p>}
+    </div>
+  );
+}
 
 export function CategoryPage({ slug }: { slug: string }) {
   const { products, content } = useShop();
   const tile = content.categories.find((item) => item.id === slug);
   const list = products.filter((product) => product.category === slug).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">{tile?.name ?? "Kategori"}</h1>
-      <div className="mt-6"><ProductGrid products={list} /></div>
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title={tile?.name ?? "Kategori"} />
+      <ProductGrid products={list} />
     </div>
   );
 }
@@ -29,9 +39,9 @@ export function OffersPage() {
   const { products } = useShop();
   const list = products.filter((product) => product.offer).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Aktuella erbjudanden</h1>
-      <div className="mt-6"><ProductGrid products={list} /></div>
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Aktuella erbjudanden" />
+      <ProductGrid products={list} />
     </div>
   );
 }
@@ -40,9 +50,9 @@ export function NewsPage() {
   const { products } = useShop();
   const list = products.filter((product) => product.news).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Nyheter</h1>
-      <div className="mt-6"><ProductGrid products={list} /></div>
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Nyheter" />
+      <ProductGrid products={list} />
     </div>
   );
 }
@@ -58,10 +68,9 @@ export function SearchPage() {
     return needle.length === 0 || haystack.includes(needle);
   });
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Sök</h1>
-      <p className="mt-2 text-muted">{q ? `Resultat för “${q}”` : "Skriv ett ord i sökfältet."}</p>
-      <div className="mt-6"><ProductGrid products={q ? list : []} /></div>
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Sök" text={q ? `Resultat för “${q}”` : "Skriv ett ord i sökfältet."} />
+      <ProductGrid products={q ? list : []} />
     </div>
   );
 }
@@ -70,23 +79,23 @@ export function FavoritesPage() {
   const { products, favorites } = useShop();
   const list = products.filter((product) => favorites.includes(product.id));
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Favoriter</h1>
-      <div className="mt-6"><ProductGrid products={list} /></div>
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Favoriter" />
+      <ProductGrid products={list} />
     </div>
   );
 }
 
 function availability(name: string, qty: number) {
-  return qty > 0 ? `I lager ${name}` : "Slut i lager";
+  return qty > 0 ? `I lager ${name}` : `Slut i lager · ${name}`;
 }
 
 export function ProductPage({ slug }: { slug: string }) {
-  const { products, content, add, cart, toggleFavorite, favorites } = useShop();
+  const { products, content, add, cart, toggleFavorite, favorites, openBag } = useShop();
   const product = products.find((item) => item.slug === slug);
   const [qty, setQty] = useState(1);
   const [variantId, setVariantId] = useState("");
-  if (!product) return <div className="wrap py-16"><p>Varan finns inte.</p><Link href="/" className="underline">Till startsidan</Link></div>;
+  if (!product) return <div className="mx-auto max-w-6xl px-4 py-16"><p>Varan finns inte.</p><Link href="/" className="underline">Till startsidan</Link></div>;
   const variants = product.variants ?? [];
   const selectedId = variants.some((variant) => variant.id === variantId) ? variantId : (defaultVariant(product)?.id ?? "");
   const variant = findVariant(product, selectedId);
@@ -94,316 +103,104 @@ export function ProductPage({ slug }: { slug: string }) {
   const loved = favorites.includes(product.id);
   const inCart = cart[cartKey(product.id, variant?.id)] ?? 0;
   const related = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4);
+  const sku = variant?.sumupSku || product.sku;
+
+  function addToBag() {
+    if (!product) return;
+    add(product.id, qty, variant?.id);
+    openBag();
+  }
+
   return (
-    <div className="wrap py-8">
-      <div className="grid gap-8 md:grid-cols-2">
-        <img src={variantImage(product, variant)} alt={variantTitle(product, variant)} className="w-full rounded-[1.6rem] object-cover" />
-        <div>
-          <p className="text-sm uppercase tracking-[0.16em] text-muted">{content.categories.find((item) => item.id === product.category)?.name}</p>
-          <h1 className="mt-2 font-display text-4xl">{product.name}</h1>
+    <div className="pb-28 md:pb-16">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-2 md:px-6 md:py-12">
+        <div className="overflow-hidden rounded-[28px] bg-[#f5f5f7] p-6 md:sticky md:top-24 md:self-start">
+          <img src={variantImage(product, variant)} alt={product.name} className="mx-auto aspect-square w-full object-contain transition duration-300" />
+        </div>
+        <div className="md:sticky md:top-24 md:self-start">
+          <p className="text-sm text-[#6e6e73]">{content.categories.find((item) => item.id === product.category)?.name}</p>
+          <h1 className="shop-display mt-2 text-4xl md:text-5xl">{product.name}</h1>
+          <p className="mt-4 text-2xl font-semibold tracking-[-0.03em]">
+            {!variant && product.salePrice != null && product.salePrice < product.price && <span className="mr-2 text-lg font-normal text-[#6e6e73] line-through">{sek(product.price)}</span>}
+            {sek(price)}
+            {badgeFor(product) && <span className="ml-2 rounded-full bg-[#f5f5f7] px-2 py-1 text-xs font-semibold">{badgeFor(product)}</span>}
+          </p>
           {variants.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Storlek">
+            <div className="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label="Storlek">
               {variants.map((item) => {
                 const on = item.id === selectedId;
                 return (
-                  <button key={item.id} type="button" role="radio" aria-checked={on} className={`h-11 rounded-full px-4 text-sm ${on ? "bg-bark text-cream" : "border border-[#e4d3b4] bg-white text-ink"}`} onClick={() => setVariantId(item.id)}>
+                  <button key={item.id} type="button" role="radio" aria-checked={on} className={`shop-pill h-11 px-4 text-sm font-medium ${on ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f]"}`} onClick={() => setVariantId(item.id)}>
                     {item.label}
                   </button>
                 );
               })}
             </div>
           )}
-          <p className="mt-4 text-lg">
-            {!variant && product.salePrice != null && product.salePrice < product.price && <span className="mr-2 text-muted line-through">{sek(product.price)}</span>}
-            <span className="font-medium">{sek(price)}</span>
-            {badgeFor(product) && <span className="ml-2 rounded-full bg-bark px-2 py-1 text-xs text-cream">{badgeFor(product)}</span>}
-          </p>
-          <p className="mt-4 leading-7 text-brown">{product.description}</p>
-          <ul className="mt-4 space-y-1 text-sm">
-            <li className={storeQty(product, "fittja", variant) > 0 ? "text-good" : "text-gold-deep"}>{availability("Fittja", storeQty(product, "fittja", variant))}{storeQty(product, "fittja", variant) <= 0 ? " · Fittja" : ""}</li>
-            <li className={storeQty(product, "marsta", variant) > 0 ? "text-good" : "text-gold-deep"}>{availability("Märsta", storeQty(product, "marsta", variant))}{storeQty(product, "marsta", variant) <= 0 ? " · Märsta" : ""}</li>
+          {sku && <p className="mt-3 text-xs text-[#6e6e73]">SKU {sku}</p>}
+          <p className="mt-5 leading-7 text-[#6e6e73]">{product.description}</p>
+          <ul className="mt-5 space-y-1 text-sm">
+            <li className={storeQty(product, "fittja", variant) > 0 ? "text-[#1d7a46]" : "text-[#6e6e73]"}>{availability("Fittja", storeQty(product, "fittja", variant))}</li>
+            <li className={storeQty(product, "marsta", variant) > 0 ? "text-[#1d7a46]" : "text-[#6e6e73]"}>{availability("Märsta", storeQty(product, "marsta", variant))}</li>
           </ul>
-          {storeQty(product, "fittja", variant) + storeQty(product, "marsta", variant) === 0 && <p className="mt-2 text-sm text-muted">Vi bekräftar lager när vi svarar.</p>}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-full border border-line bg-paper">
+          <div className="mt-6 hidden flex-wrap items-center gap-3 md:flex">
+            <div className="flex items-center rounded-full bg-[#f5f5f7]">
               <button type="button" className="grid h-12 w-12 place-items-center" aria-label="Minska antal" onClick={() => setQty((value) => Math.max(1, value - 1))}><Minus /></button>
               <span className="w-8 text-center">{qty}</span>
               <button type="button" className="grid h-12 w-12 place-items-center" aria-label="Öka antal" onClick={() => setQty((value) => Math.min(99, value + 1))}><Plus /></button>
             </div>
-            <button type="button" className="gold-btn h-12 rounded-full px-6" onClick={() => add(product.id, qty, variant?.id)}>
-              Lägg i varukorg{inCart ? ` (${inCart} i korgen)` : ""}
+            <button type="button" className="shop-btn h-12 px-6 text-sm font-medium" onClick={addToBag}>
+              Lägg i beställning{inCart ? ` (${inCart})` : ""}
             </button>
-            <button type="button" className="grid h-12 w-12 place-items-center rounded-full border border-line" aria-label="Favorit" onClick={() => toggleFavorite(product.id)}>
-              <Heart className={loved ? "fill-gold text-gold" : ""} />
+            <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5f5f7]" aria-label="Favorit" aria-pressed={loved} onClick={() => toggleFavorite(product.id)}>
+              <Heart className={loved ? "fill-[#1d1d1f]" : ""} />
             </button>
           </div>
+          <div className="mt-4 hidden gap-2 md:flex">
+            <button type="button" className="h-12 flex-1 rounded-full bg-[#128C7E] text-sm font-semibold text-white" onClick={addToBag}>Beställ via WhatsApp</button>
+            <button type="button" className="h-12 flex-1 rounded-full border border-[#1d1d1f] text-sm font-semibold" onClick={addToBag}>Beställ via SMS</button>
+          </div>
+          <p className="mt-3 hidden text-sm text-[#6e6e73] md:block">Du betalar inte här. Butiken skickar en betalningslänk.</p>
         </div>
       </div>
       {related.length > 0 && (
-        <div className="mt-12">
-          <h2 className="font-display text-3xl">Mer i samma hylla</h2>
-          <div className="mt-4"><ProductGrid products={related} /></div>
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <h2 className="shop-display text-3xl">Mer i samma hylla</h2>
+          <div className="mt-6"><ProductGrid products={related} /></div>
         </div>
       )}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(0,0,0,0.06)] bg-white/90 p-3 backdrop-blur-xl md:hidden">
+        <div className="flex items-center gap-2">
+          <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5f5f7]" aria-label="Favorit" onClick={() => toggleFavorite(product.id)}>
+            <Heart className={`h-5 w-5 ${loved ? "fill-[#1d1d1f]" : ""}`} />
+          </button>
+          <button type="button" className="shop-btn h-12 flex-1 text-sm font-medium" onClick={addToBag}>Lägg i beställning · {sek(price)}</button>
+        </div>
+      </div>
     </div>
   );
 }
 
-function cartLines(products: Product[], cart: Record<string, number>) {
-  return Object.entries(cart).flatMap(([key, qty]) => {
-    const parsed = parseCartKey(key);
-    const product = products.find((item) => item.id === parsed.productId);
-    if (!product || qty <= 0) return [];
-    const variant = findVariant(product, parsed.variantId);
-    if (hasVariants(product) && !variant) return [];
-    return [{ key, product, variant, qty, price: variantPrice(product, variant) }];
-  });
-}
-
 export function CartPage() {
-  const { products, cart, setQty, content, quote, account } = useShop();
-  const lines = cartLines(products, cart);
-  const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
-  const deal = quote(subtotal);
-  const total = subtotal - (deal?.discount ?? 0);
-  const left = content.freeShippingThreshold - subtotal;
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Varukorg</h1>
-      {lines.length === 0 ? (
-        <p className="mt-6 text-muted">Korgen är tom. <Link href="/#kategorier" className="underline">Utforska butiken</Link></p>
-      ) : (
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]">
-          <ul className="space-y-4">
-            {lines.map((line) => (
-                <li key={line.key} className="flex gap-3 rounded-3xl bg-paper p-3">
-                  <img src={variantImage(line.product, line.variant)} alt="" className="h-24 w-24 rounded-2xl object-cover" />
-                  <div className="flex-1">
-                    <Link href={`/produkt/${line.product.slug}`} className="font-medium">{variantTitle(line.product, line.variant)}</Link>
-                    <p className="text-sm text-muted">{sek(line.price)}</p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line" aria-label="Minska" onClick={() => setQty(line.product.id, line.qty - 1, line.variant?.id)}><Minus className="h-4 w-4" /></button>
-                      <span>{line.qty}</span>
-                      <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line" aria-label="Öka" onClick={() => setQty(line.product.id, line.qty + 1, line.variant?.id)}><Plus className="h-4 w-4" /></button>
-                      <button type="button" className="ml-auto text-sm text-muted underline" onClick={() => setQty(line.product.id, 0, line.variant?.id)}>Ta bort</button>
-                    </div>
-                  </div>
-                </li>
-            ))}
-          </ul>
-          <aside className="h-fit rounded-3xl bg-paper p-5">
-            <p className="text-sm text-muted">Att betala hos butiken</p>
-            {deal && (
-              <p className="mt-2 text-sm text-brown">{deal.title}: −{sek(deal.discount)}</p>
-            )}
-            {!account && <p className="mt-2 text-sm text-muted"><Link href="/konto" className="underline">Logga in</Link> för att se dina rabatter.</p>}
-            <p className="font-display text-4xl">{sek(total)}</p>
-            <p className="mt-2 text-sm">{left > 0 ? `${sek(left)} kvar till fri frakt.` : `Fri frakt över ${content.freeShippingThreshold} kr.`}</p>
-            <Link href="/kassa" className="gold-btn mt-5 flex h-12 items-center justify-center rounded-full">Till beställning</Link>
-          </aside>
-        </div>
-      )}
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Beställning" text="Du betalar inte här. Vi skickar en betalningslänk när vi har sett ordern." />
+      <OrderForm />
     </div>
   );
 }
 
 export function CheckoutPage() {
-  const { products, cart, content, clearCart, quote, account, refreshAccount } = useShop();
-  const router = useRouter();
-  const lines = cartLines(products, cart);
-  const [fulfilment, setFulfilment] = useState<"delivery" | "pickup">("delivery");
-  const [storeId, setStoreId] = useState<StoreId>("fittja");
-  const [customer, setCustomer] = useState({ name: "", phone: "", address: "", postalCode: "", city: "" });
-  const [error, setError] = useState("");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [order, setOrder] = useState<Order | null>(null);
-  const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
-  const deal = quote(subtotal);
-  const total = subtotal - (deal?.discount ?? 0);
-  useEffect(() => {
-    if (!account?.customer.name) return;
-    setCustomer((current) => current.name ? current : { ...current, name: account.customer.name });
-  }, [account]);
-
-  const message = useMemo(() => {
-    if (!order) return "";
-    return buildOrderMessage({
-      template: content.messageTemplate,
-      order,
-      origin: typeof window === "undefined" ? "" : window.location.origin,
-      stores: content.stores,
-      freeShippingThreshold: content.freeShippingThreshold,
-    });
-  }, [order, content]);
-
-  async function ensureOrder() {
-    if (order) return order;
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (account) headers.Authorization = `Bearer ${await account.getIdToken()}`;
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        items: lines.map((line) => ({ productId: line.product.id, variantId: line.variant?.id, qty: line.qty })),
-        fulfilment,
-        pickupStoreId: storeId,
-        customer,
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Kunde inte spara ordern.");
-    const saved = data.order as Order;
-    const mine = JSON.parse(localStorage.getItem("afrocorner-my-orders") || "[]") as Order[];
-    localStorage.setItem("afrocorner-my-orders", JSON.stringify([saved, ...mine].slice(0, 20)));
-    setOrder(saved);
-    clearCart();
-    await refreshAccount();
-    return saved;
-  }
-
-  async function send(channel: "whatsapp" | "sms") {
-    setError("");
-    setNote("");
-    if (lines.length === 0 && !order) {
-      setError("Varukorgen är tom.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const saved = await ensureOrder();
-      const text = buildOrderMessage({
-        template: content.messageTemplate,
-        order: saved,
-        origin: window.location.origin,
-        stores: content.stores,
-        freeShippingThreshold: content.freeShippingThreshold,
-      });
-      const phone = toE164(content.ownerPhone);
-      if (channel === "whatsapp") {
-        const files = await imageFiles(saved);
-        if (files.length && navigator.canShare?.({ files })) {
-          try {
-            await navigator.share({ files, text, title: `AfroCorner ${saved.number}` });
-            setNote("Delningen öppnades med bilderna. Skicka meddelandet till butiken.");
-            return;
-          } catch (shareError) {
-            if (shareError instanceof DOMException && shareError.name === "AbortError") {
-              setNote("Delningen avbröts. Tryck på WhatsApp igen för att öppna ett meddelande med bildlänkar.");
-              return;
-            }
-          }
-        }
-        window.open(whatsappUrl(phone, text), "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = smsUrl(phone, text);
-      }
-    } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Något gick fel.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (lines.length === 0 && !order) {
-    return <div className="wrap py-16">Korgen är tom. <button className="underline" onClick={() => router.push("/")}>Till butiken</button></div>;
-  }
-
-  return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Skicka beställning</h1>
-      <p className="mt-2 max-w-xl text-muted">Du betalar inte här. Vi skickar en betalningslänk när vi har sett ordern.</p>
-      {order ? (
-        <div className="mt-6 rounded-3xl bg-paper p-5">
-          <p className="font-medium">Order {order.number} är sparad.</p>
-          <p className="mt-2 text-sm text-muted">Skicka meddelandet till butiken om det inte redan öppnats.</p>
-          <pre className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap rounded-2xl bg-cream p-3 text-sm">{message}</pre>
-        </div>
-      ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button type="button" className={`rounded-3xl border p-4 text-left ${fulfilment === "delivery" ? "border-gold bg-paper" : "border-line"}`} onClick={() => setFulfilment("delivery")}>
-                <span className="font-medium">Hemleverans</span>
-                <span className="mt-1 block text-sm text-muted">Vi skickar paketet. Fri frakt över {content.freeShippingThreshold} kr.</span>
-              </button>
-              <button type="button" className={`rounded-3xl border p-4 text-left ${fulfilment === "pickup" ? "border-gold bg-paper" : "border-line"}`} onClick={() => setFulfilment("pickup")}>
-                <span className="font-medium">Hämta i butik</span>
-                <span className="mt-1 block text-sm text-muted">Fittja eller Märsta.</span>
-              </button>
-            </div>
-            <label className="block text-sm">Namn<input className="field mt-1" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} /></label>
-            <label className="block text-sm">Telefon<input className="field mt-1" inputMode="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} /></label>
-            {fulfilment === "delivery" ? (
-              <>
-                <label className="block text-sm">Adress<input className="field mt-1" value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} /></label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block text-sm">Postnummer<input className="field mt-1" value={customer.postalCode} onChange={(event) => setCustomer({ ...customer, postalCode: event.target.value })} /></label>
-                  <label className="block text-sm">Ort<input className="field mt-1" value={customer.city} onChange={(event) => setCustomer({ ...customer, city: event.target.value })} /></label>
-                </div>
-              </>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {content.stores.map((store) => (
-                  <button type="button" key={store.id} className={`rounded-3xl border p-4 text-left ${storeId === store.id ? "border-gold bg-paper" : "border-line"}`} onClick={() => setStoreId(store.id)}>
-                    <StoreLines store={store} compact />
-                  </button>
-                ))}
-              </div>
-            )}
-            {deal && <p className="text-sm text-brown">{deal.title}: −{sek(deal.discount)}</p>}
-            <p className="text-sm text-muted">Totalt {sek(total)}. Betalning sker via länken butiken skickar.</p>
-          </div>
-          <ul className="space-y-2 text-sm">
-            {lines.map((line) => (
-              <li key={line.product.id} className="flex justify-between gap-3">
-                <span>{line.qty} × {variantTitle(line.product, line.variant)}</span>
-                <span>{sek(line.price * line.qty)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {error && <p className="mt-4 text-sm text-red-800">{error}</p>}
-      {note && <p className="mt-4 text-sm text-brown">{note}</p>}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div>
-          <button type="button" disabled={busy} className="h-14 w-full rounded-full bg-[#128C7E] font-medium text-white disabled:opacity-60" onClick={() => send("whatsapp")}>WhatsApp</button>
-          <p className="mt-2 text-sm text-muted">Öppnar ett meddelande till butiken. På mobilen kan produktbilderna följa med.</p>
-        </div>
-        <div>
-          <button type="button" disabled={busy} className="h-14 w-full rounded-full border border-brown bg-paper font-medium disabled:opacity-60" onClick={() => send("sms")}>SMS</button>
-          <p className="mt-2 text-sm text-muted">Öppnar ett SMS till butiken med ordern och bildlänkar.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-async function imageFiles(order: Order): Promise<File[]> {
-  const files: File[] = [];
-  for (const [index, item] of order.items.entries()) {
-    const url = item.image.startsWith("http") ? item.image : item.image.startsWith("/") ? item.image : "";
-    if (!url) continue;
-    try {
-      const response = await fetch(url);
-      if (!response.ok) continue;
-      const blob = await response.blob();
-      files.push(new File([blob], `vara-${index + 1}.jpg`, { type: blob.type || "image/jpeg" }));
-    } catch {
-      /* links remain in the text */
-    }
-  }
-  return files;
+  return <CartPage />;
 }
 
 export function StoresPage() {
   const { content } = useShop();
   const now = useNow();
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Hitta oss</h1>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Hitta oss" text="Fittja och Märsta. Öppettider, adress och vägbeskrivning." />
+      <div className="grid gap-4 md:grid-cols-2">
         {content.stores.map((store) => (
           <StoreCard key={store.id} store={store} now={now} />
         ))}
@@ -442,60 +239,57 @@ export function AccountPage() {
   }
 
   return (
-    <div className="wrap py-8">
-      <h1 className="font-display text-4xl">Konto</h1>
-      {!accountReady && <p className="mt-2 text-muted">Hämtar kontot…</p>}
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+      <PageIntro title="Konto" text="Favoriter, rabatter och tidigare beställningar." />
+      {!accountReady && <p className="text-[#6e6e73]">Hämtar kontot…</p>}
       {accountReady && !account && (
-        <div className="mt-6 max-w-md rounded-3xl bg-paper p-5">
-          <p className="text-muted">Logga in med Google för att spara favoriter och se rabatter. Det här är inte butikens admin.</p>
+        <div className="max-w-md rounded-[22px] border border-[rgba(0,0,0,0.06)] bg-white p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+          <p className="text-[#6e6e73]">Logga in med Google för att spara favoriter och se rabatter. Det här är inte butikens admin.</p>
           {googleConfigured ? (
-            <button type="button" disabled={busy} className="gold-btn mt-4 h-12 w-full rounded-full disabled:opacity-60" onClick={signIn}>Logga in med Google</button>
+            <button type="button" disabled={busy} className="shop-btn mt-5 h-12 w-full text-sm font-medium disabled:opacity-50" onClick={signIn}>Logga in med Google</button>
           ) : (
-            <p className="mt-4 text-sm text-muted">Google-inloggning är inte påslagen i den här förhandsvisningen.</p>
+            <p className="mt-4 text-sm text-[#6e6e73]">Google-inloggning är inte påslagen i den här förhandsvisningen.</p>
           )}
-          {error && <p className="mt-3 text-sm text-red-800">{error}</p>}
+          {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
         </div>
       )}
       {account && (
-        <div className="mt-6 max-w-md rounded-3xl bg-paper p-5">
-          <p className="font-display text-3xl">{account.customer.name}</p>
-          <p className="text-sm text-muted">{account.customer.email}</p>
+        <div className="max-w-md rounded-[22px] bg-[#f5f5f7] p-6">
+          <p className="shop-display text-3xl">{account.customer.name}</p>
+          <p className="text-sm text-[#6e6e73]">{account.customer.email}</p>
           <button type="button" className="mt-4 text-sm underline" onClick={() => signOutAccount()}>Logga ut</button>
         </div>
       )}
       {account && (
-        <section className="mt-8">
-          <h2 className="font-display text-2xl">Dina erbjudanden</h2>
-          {account.offers.length === 0 && <p className="mt-2 text-muted">Inga aktiva rabatter just nu.</p>}
-          <ul className="mt-3 space-y-2">
+        <section className="mt-10">
+          <h2 className="shop-display text-2xl">Dina erbjudanden</h2>
+          {account.offers.length === 0 && <p className="mt-2 text-[#6e6e73]">Inga aktiva rabatter just nu.</p>}
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
             {account.offers.map((offer) => (
-              <li key={offer.id} className="rounded-2xl border border-[#e4d3b4] bg-[#fbf6ee] px-4 py-3 text-sm">{offerSummary(offer)}</li>
+              <li key={offer.id} className="rounded-[18px] border border-[rgba(0,0,0,0.06)] bg-white px-4 py-4 text-sm shadow-[0_8px_24px_rgba(0,0,0,0.03)]">{offerSummary(offer)}</li>
             ))}
           </ul>
         </section>
       )}
-      <section className="mt-8">
-        <h2 className="font-display text-2xl">Favoriter</h2>
-        {loved.length === 0 && <p className="mt-2 text-muted">Inga sparade favoriter ännu.</p>}
-        <ul className="mt-3 space-y-2">
-          {loved.map((product) => (
-            <li key={product.id}><Link href={`/produkt/${product.slug}`} className="underline">{product.name}</Link></li>
-          ))}
-        </ul>
+      <section className="mt-10">
+        <h2 className="shop-display text-2xl">Favoriter</h2>
+        <div className="mt-5">
+          {loved.length === 0 ? <p className="text-[#6e6e73]">Inga sparade favoriter ännu.</p> : <ProductGrid products={loved} />}
+        </div>
       </section>
-      <section className="mt-8">
-        <h2 className="font-display text-2xl">Beställningar</h2>
-        <ul className="mt-3 space-y-3">
-          {saved.length === 0 && <li className="text-muted">Inga sparade beställningar ännu.</li>}
+      <section className="mt-10">
+        <h2 className="shop-display text-2xl">Beställningar</h2>
+        <ul className="mt-4 space-y-3">
+          {saved.length === 0 && <li className="text-[#6e6e73]">Inga sparade beställningar ännu.</li>}
           {saved.map((order) => (
-            <li key={order.id} className="rounded-3xl bg-paper p-4">
+            <li key={order.id} className="rounded-[18px] bg-[#f5f5f7] p-4">
               <p className="font-medium">{order.number}</p>
-              <p className="text-sm text-muted">{sek(order.total)} · {order.fulfilment === "pickup" ? "Hämta i butik" : "Hemleverans"}{order.discount ? ` · ${order.discount.title}` : ""}</p>
+              <p className="text-sm text-[#6e6e73]">{sek(order.total)} · {order.fulfilment === "pickup" ? "Hämta i butik" : "Hemleverans"}{order.discount ? ` · ${order.discount.title}` : ""}</p>
             </li>
           ))}
         </ul>
       </section>
-      <p className="mt-8 text-sm">Kundtjänst {content.ownerPhone}</p>
+      <p className="mt-10 text-sm text-[#6e6e73]">Kundtjänst {content.ownerPhone}</p>
     </div>
   );
 }
