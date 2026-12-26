@@ -163,6 +163,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /leads/{id} {
+      allow read, write: if false;
+    }
+
     match /private/{id} {
       allow read, write: if false;
     }

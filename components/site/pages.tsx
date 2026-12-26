@@ -10,6 +10,7 @@ import { cartKey, defaultVariant, findVariant, storeQty, variantImage, variantPr
 import type { Order } from "@/lib/types";
 import { OrderForm } from "./bag";
 import { ProductGrid } from "./product-card";
+import { LeadForm } from "./lead-form";
 import { StoreCard, useNow } from "./store-bits";
 import { useShop } from "./shell";
 import { useEffect } from "react";
@@ -104,6 +105,7 @@ export function ProductPage({ slug }: { slug: string }) {
   const inCart = cart[cartKey(product.id, variant?.id)] ?? 0;
   const related = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4);
   const sku = variant?.sumupSku || product.sku;
+  const soldOut = storeQty(product, "fittja", variant) <= 0 && storeQty(product, "marsta", variant) <= 0;
 
   function addToBag() {
     if (!product) return;
@@ -161,6 +163,21 @@ export function ProductPage({ slug }: { slug: string }) {
             <button type="button" className="h-12 flex-1 rounded-full border border-[#0E3B2C] text-sm font-semibold text-[#0E3B2C]" onClick={addToBag}>Beställ via SMS</button>
           </div>
           <p className="mt-3 hidden text-sm text-[#6A5648] md:block">Du betalar inte här. Butiken skickar en betalningslänk.</p>
+          {soldOut && (
+            <div className="mt-6 rounded-[22px] border border-[#EAE4DC] bg-[#F7F1E6] p-4">
+              <h2 className="shop-display text-2xl text-[#0E3B2C]">Saknar du en vara?</h2>
+              <p className="mt-1 text-sm text-[#6A5648]">{product.name} är slut just nu. Lämna mobil eller e-post så hör vi av oss när den kommer in.</p>
+              <div className="mt-4">
+                <LeadForm
+                  source="product-request"
+                  noteRequired
+                  defaultNote={product.name}
+                  submitLabel="Meddela mig"
+                  success="Tack! Vi hör av oss när varan finns igen."
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
       {related.length > 0 && (

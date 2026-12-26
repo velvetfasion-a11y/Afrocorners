@@ -11,6 +11,7 @@ import { BagDrawer } from "./bag";
 import { useCustomerSession, type ShopAccount } from "./customer-auth";
 import { KenteRibbon, MudclothPattern } from "./motifs";
 import { StoreCard, useNow } from "./store-bits";
+import { VipPrompt } from "./vip-prompt";
 
 type Cart = Record<string, number>;
 
@@ -53,7 +54,7 @@ const NAV = [
 function Header({ onMenu, onSearch, onBag }: { onMenu: () => void; onSearch: () => void; onBag: () => void }) {
   const { count } = useShop();
   return (
-    <header className="bg-[#0E3B2C]/95 text-[#F7F1E6] backdrop-blur-xl">
+    <header className="bg-[#0E3B2C]/75 text-[#F7F1E6] backdrop-blur-xl">
       <KenteRibbon />
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16 md:px-6">
         <button type="button" className="grid h-11 w-11 place-items-center rounded-full md:hidden" aria-label="Meny" onClick={onMenu}>
@@ -131,18 +132,12 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 function Footer() {
   const { content } = useShop();
-  const now = useNow();
   return (
-    <footer className="relative mt-16 overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
+    <footer className="relative mt-10 overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
       <MudclothPattern id="mudcloth-footer" opacity={0.07} />
       <KenteRibbon />
-      <div className="relative mx-auto max-w-6xl px-4 py-12 md:px-6">
-        <div className="grid gap-4 md:grid-cols-2">
-          {content.stores.map((store) => (
-            <StoreCard key={store.id} store={store} now={now} />
-          ))}
-        </div>
-        <div className="mt-10 grid gap-8 md:grid-cols-4">
+      <div className="relative mx-auto max-w-6xl px-4 py-10 md:px-6">
+        <div className="grid gap-8 md:grid-cols-4">
           <div>
             <p className="shop-display text-xl text-[#F2B84B]">AfroCorner</p>
             <p className="mt-3 text-sm leading-6 text-[#F7F1E6]/75">{content.footerAbout}</p>
@@ -301,6 +296,7 @@ export function ShopShell({
           </div>
         )}
         <main>{children}</main>
+        <VipPrompt />
         <Footer />
       </div>
     </ShopContext.Provider>

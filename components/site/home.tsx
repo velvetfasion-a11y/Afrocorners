@@ -1,24 +1,31 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
-import { sek, toE164, unitPrice } from "@/lib/format";
 import { storeStatus } from "@/lib/hours";
-import { whatsappUrl } from "@/lib/orders";
 import { homepageTiles } from "@/lib/types";
-import { hasVariants, priceSpan } from "@/lib/variants";
+import { priceSpan } from "@/lib/variants";
+import { LeadForm } from "./lead-form";
 import { CultureMarquee, MudclothPattern } from "./motifs";
 import { ProductGrid } from "./product-card";
 import { useShop } from "./shell";
 import { StoreCard, useNow } from "./store-bits";
 
 type Sort = "ordning" | "pris-lag" | "pris-hog" | "namn";
+type Filter = "alla" | "harvard" | "mat" | "nyheter";
+
+const CATEGORY_ART: Record<Exclude<Filter, "alla">, { image: string; text: string }> = {
+  harvard: { image: "/images/cat-harvard.jpg", text: "Shea, oljor och vård för lockar, flätor och skyddande frisyrer." },
+  mat: { image: "/images/cat-mat.jpg", text: "Gari, bönor, palmolja, kryddor och det som hör hemma i skafferiet." },
+  nyheter: { image: "/images/cat-nyheter.jpg", text: "Det senaste från hyllan, nyplockat och redo att ta hem." },
+};
 
 export function HomePage() {
   const { content, products } = useShop();
   const now = useNow();
   const tiles = homepageTiles(content.categories);
-  const [filter, setFilter] = useState<"alla" | "harvard" | "mat" | "nyheter">("alla");
+  const [filter, setFilter] = useState<Filter>("alla");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("ordning");
 
@@ -39,57 +46,90 @@ export function HomePage() {
     });
   }, [products, filter, query, sort]);
 
-  const spotlight = products.find((product) => product.news) ?? products[0];
-  const spotlightPrice = spotlight ? (hasVariants(spotlight) ? priceSpan(spotlight) : { amount: unitPrice(spotlight), from: false }) : null;
-  const askUrl = whatsappUrl(toE164(content.ownerPhone), "Hej AfroCorner! Jag saknar en ingrediens från hemlandet. Kan ni hjälpa mig?");
+  function openCategory(id: Filter) {
+    setFilter(id);
+    document.getElementById("sortiment")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function countFor(id: string) {
+    if (id === "nyheter") return products.filter((product) => product.news).length;
+    return products.filter((product) => product.category === id).length;
+  }
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-[#0E3B2C] text-[#F7F1E6]">
-        <MudclothPattern id="mudcloth-hero" opacity={0.08} />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:px-6 md:py-16">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E5A93B]">Fittja & Märsta · Smaken av hemma</p>
-            <h1 className="shop-display mt-4 max-w-xl text-[2.5rem] leading-[0.98] text-white md:text-6xl">
-              Äkta smaker från Afrika & Karibien — mitt i Stockholm.
-            </h1>
-            <p className="mt-5 max-w-lg text-lg leading-7 text-[#F7F1E6]/80">
-              Riktiga råvaror till hemmamat, gemenskap och hårvård. Handla i butik eller beställ via WhatsApp och SMS. Betalningen sker med en länk från butiken.
-            </p>
-            <div className="mt-6 flex flex-col gap-2">
-              {content.stores.map((store) => {
-                const status = storeStatus(store, now);
-                const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
-                return (
-                  <p key={store.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium text-white">{store.name.replace("AfroCorner ", "")}</span>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.open ? "bg-[#E5A93B] text-[#18120E]" : "bg-white/10 text-[#F7F1E6]"}`}>
-                      {status.open ? "Öppen nu" : "Stängt"}
-                    </span>
-                    <span className="text-[#F2B84B]">Idag {today}</span>
-                  </p>
-                );
-              })}
-            </div>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#sortiment" className="inline-flex h-12 items-center rounded-full bg-[#E5A93B] px-6 text-sm font-semibold text-[#18120E]">Utforska butiken</a>
-              <Link href="/hitta-oss" className="inline-flex h-12 items-center rounded-full border border-[#F2B84B]/50 px-6 text-sm font-medium text-white">Våra butiker</Link>
-            </div>
+      <section className="relative isolate min-h-[34rem] overflow-hidden bg-[#18120E] text-white md:min-h-[40rem]">
+        <Image
+          src="/images/hero-afrocorner.jpg"
+          alt="Plantain, palmolja, bönor och kryddor på mörkt trä"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[72%_center] md:object-right"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#18120E] via-[#18120E]/70 to-[#18120E]/25 md:bg-gradient-to-r md:from-[#18120E]/92 md:via-[#18120E]/55 md:to-transparent" />
+        <div className="relative mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-end px-4 pb-8 pt-10 md:min-h-[40rem] md:justify-center md:px-6 md:pb-16 md:pt-16">
+          <p className="max-w-[18rem] text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-[#E5A93B] sm:max-w-xl sm:text-xs sm:tracking-[0.18em]">
+            Fittja & Märsta · Stockholms afrikanska & karibiska butik
+          </p>
+          <h1 className="shop-display mt-3 max-w-xl text-[2.35rem] leading-[0.95] text-white sm:text-5xl md:text-6xl">
+            Smaken av hemma. Mitt i Stockholm.
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-6 text-white/90 md:text-lg md:leading-7">
+            Äkta råvaror, kryddor och hårvård från Afrika & Karibien — handla i butik eller beställ på sekunder via WhatsApp & SMS.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a href="#sortiment" className="inline-flex h-12 items-center rounded-full bg-[#E5A93B] px-6 text-sm font-semibold text-[#18120E]">Handla nu</a>
+            <a href="#vip" className="inline-flex h-12 items-center rounded-full border border-white/70 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-md">Få 10% rabatt</a>
           </div>
-          {spotlight && spotlightPrice && (
-            <Link href={`/produkt/${spotlight.slug}`} className="block overflow-hidden rounded-[28px] border border-[#E5A93B]/40 bg-white p-5 text-[#18120E] shadow-[0_20px_50px_rgba(0,0,0,0.25)] md:p-7">
-              <p className="inline-flex rounded-full bg-[#C44927] px-3 py-1 text-xs font-semibold text-white">Utvalt från hyllan</p>
-              <img src={spotlight.images[0]} alt={spotlight.name} className="mx-auto mt-4 aspect-square w-full max-w-sm object-contain" />
-              <p className="shop-display mt-4 text-2xl text-[#0E3B2C]">{spotlight.name}</p>
-              <p className="mt-1 text-sm font-semibold text-[#C44927]">{spotlightPrice.from ? `Från ${sek(spotlightPrice.amount)}` : sek(spotlightPrice.amount)}</p>
-            </Link>
-          )}
+          <div className="mt-6 grid max-w-xl gap-2 sm:grid-cols-2">
+            {content.stores.map((store) => {
+              const status = storeStatus(store, now);
+              const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
+              return (
+                <p key={store.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-black/35 px-3 py-2 text-sm backdrop-blur-md">
+                  <span className="font-semibold text-white">{store.name.replace("AfroCorner ", "")}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${status.open ? "bg-[#E5A93B] text-[#18120E]" : "bg-white/15 text-white"}`}>
+                    {status.open ? "Öppen nu" : "Stängt"}
+                  </span>
+                  <span className="text-[#F2B84B]">Idag {today}</span>
+                </p>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       <CultureMarquee />
 
-      <section id="sortiment" className="scroll-mt-20 bg-white py-8 md:py-12">
+      <section className="bg-[#F7F1E6] py-8 md:py-12">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C44927]">Sortiment</p>
+          <h2 className="shop-display mt-2 text-3xl text-[#0E3B2C] md:text-4xl">Tre hyllor att börja i</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {tiles.map((tile) => {
+              const id = tile.id === "nyheter" ? "nyheter" : tile.id === "harvard" ? "harvard" : "mat";
+              const art = CATEGORY_ART[id];
+              return (
+                <button key={tile.id} type="button" onClick={() => openCategory(id)} className="group relative block min-h-[20rem] overflow-hidden rounded-[24px] text-left md:min-h-[26rem]">
+                  <Image src={art.image} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-[#18120E] via-[#18120E]/35 to-transparent" />
+                  <span className="absolute inset-x-0 bottom-0 p-5 text-white">
+                    <span className="shop-display block text-3xl">{tile.name}</span>
+                    <span className="mt-2 block text-sm leading-6 text-white/90">{art.text}</span>
+                    <span className="mt-3 flex items-center justify-between text-sm font-semibold text-[#F2B84B]">
+                      {countFor(tile.id)} varor
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section id="sortiment" className="scroll-mt-24 bg-white py-8 md:py-12">
         <div className="sticky top-[var(--header-h)] z-30 border-y border-[#EAE4DC] bg-white/90 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6">
             <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategorier">
@@ -119,51 +159,56 @@ export function HomePage() {
         </div>
         <div className="mx-auto max-w-6xl px-4 pt-8 md:px-6">
           <div className="mb-6 flex items-end justify-between gap-3">
-            <h2 className="shop-display text-3xl text-[#0E3B2C] md:text-4xl">Sortiment</h2>
+            <h2 className="shop-display text-3xl text-[#0E3B2C] md:text-4xl">Alla varor</h2>
             <p className="text-sm text-[#6A5648]">{visible.length} varor</p>
-          </div>
-          <div className="mb-8 grid grid-cols-3 gap-2 md:gap-4">
-            {tiles.map((tile, index) => (
-              <button
-                key={tile.id}
-                type="button"
-                onClick={() => setFilter(tile.id === "nyheter" ? "nyheter" : tile.id === "harvard" ? "harvard" : "mat")}
-                className="group text-left"
-              >
-                <span className={`block overflow-hidden rounded-[18px] border ${index === 1 ? "border-[#C44927]/40" : "border-[#E5A93B]/50"} bg-white`}>
-                  <img src={tile.image} alt="" className="shop-card-img aspect-[4/3] w-full object-cover" />
-                </span>
-                <span className="mt-2 block text-xs font-semibold text-[#0E3B2C] md:text-sm">{tile.name}</span>
-              </button>
-            ))}
           </div>
           <ProductGrid products={visible} />
         </div>
       </section>
 
+      <section id="vip" className="scroll-mt-24 bg-[#0E3B2C] py-14 text-white">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-[1fr_1fr] md:px-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E5A93B]">AfroCorner VIP</p>
+            <h2 className="shop-display mt-3 text-4xl md:text-5xl">Gå med i AfroCorner VIP — få 10% på din första beställning</h2>
+            <p className="mt-4 max-w-md text-base leading-7 text-white/80">
+              Få tidig koll på färska leveranser och helgerbjudanden. Nämn VIP10 när du beställer på WhatsApp eller i butik.
+            </p>
+          </div>
+          <div className="self-start rounded-[24px] bg-white p-5 text-[#18120E] md:p-6">
+            <LeadForm
+              source="vip-club"
+              submitLabel="Gå med i VIP"
+              success="Välkommen in! Nämn VIP10 när du beställer på WhatsApp eller i butik."
+            />
+          </div>
+        </div>
+      </section>
+
       <section className="relative overflow-hidden bg-[#18120E] py-16 text-[#F7F1E6]">
         <MudclothPattern id="mudcloth-community" opacity={0.07} />
-        <div className="relative mx-auto max-w-6xl px-4 md:px-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E5A93B]">Gemenskap</p>
-          <h2 className="shop-display mt-3 max-w-2xl text-4xl text-white md:text-5xl">Mer än en butik — en mötesplats</h2>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-[#F7F1E6]/80">
-            Hos AfroCorner hittar du gari, bönor, soppbaser, bladgrönt och kryddor från Väst-, Öst- och Centralafrika och Karibien, plus hårvård för texturerat hår. Vi tar emot dig personligt i Fittja och Märsta.
-          </p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {[
-              ["Skafferiet hemifrån", "Palmolja, fufu, black eye beans och det du lagar när det ska smaka som hemma."],
-              ["Hårvård med omsorg", "Produkter för lockar, flätor och skyddande frisyrer, valda för vardagen."],
-              ["Fråga oss direkt", "Saknar du en speciell ingrediens från hemlandet? Skriv till oss på WhatsApp så hjälper vi dig!"],
-            ].map(([title, text]) => (
-              <article key={title} className="rounded-[22px] border border-[#E5A93B]/25 bg-white/5 p-5">
-                <h3 className="shop-display text-2xl text-[#F2B84B]">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#F7F1E6]/75">{text}</p>
-              </article>
-            ))}
+        <div className="relative mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-2 md:px-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E5A93B]">Gemenskap</p>
+            <h2 className="shop-display mt-3 text-4xl text-white md:text-5xl">Mer än en butik — en mötesplats</h2>
+            <p className="mt-5 text-lg leading-8 text-[#F7F1E6]/80">
+              Hos AfroCorner hittar du gari, bönor, soppbaser, bladgrönt och kryddor från Väst-, Öst- och Centralafrika och Karibien, plus hårvård för texturerat hår. Vi tar emot dig personligt i Fittja och Märsta.
+            </p>
           </div>
-          <a href={askUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex h-12 items-center rounded-full bg-[#128C7E] px-6 text-sm font-semibold text-white">
-            Skriv på WhatsApp
-          </a>
+          <div className="rounded-[24px] border border-[#E5A93B]/25 bg-white/5 p-5">
+            <h3 className="shop-display text-2xl text-[#F2B84B]">Saknar du en vara?</h3>
+            <p className="mt-2 text-sm leading-6 text-[#F7F1E6]/75">Skriv vilken ingrediens eller produkt du vill ha, så hör vi av oss.</p>
+            <div className="mt-4">
+              <LeadForm
+                source="product-request"
+                noteLabel="Vilken vara saknar du?"
+                noteRequired
+                submitLabel="Skicka förfrågan"
+                success="Tack! Vi har sparat din förfrågan och återkommer."
+                tone="dark"
+              />
+            </div>
+          </div>
         </div>
       </section>
 

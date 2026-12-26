@@ -44,7 +44,7 @@ export function ProductCard({ product }: { product: Product }) {
         <Link href={`/produkt/${product.slug}`}>{product.name}</Link>
       </h3>
       {sizes > 0 && <p className="mt-1 text-xs text-[#6A5648]">{sizes} storlekar</p>}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+      <div className="mt-auto flex flex-col items-start gap-2 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">
           {!sized && product.salePrice != null && product.salePrice < product.price && (
             <span className="mr-1 text-[#6A5648] line-through">{sek(product.price)}</span>
@@ -57,11 +57,11 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         ) : qty > 0 ? (
           <div className="flex items-center rounded-full bg-[#F7F1E6]">
-            <button type="button" className="grid h-10 w-10 place-items-center" aria-label={`Minska ${product.name}`} onClick={() => setQty(product.id, qty - 1)}>
+            <button type="button" className="grid h-9 w-9 place-items-center sm:h-10 sm:w-10" aria-label={`Minska ${product.name}`} onClick={() => setQty(product.id, qty - 1)}>
               <Minus className="h-4 w-4" />
             </button>
             <span className="w-5 text-center text-sm font-medium">{qty}</span>
-            <button type="button" className="grid h-10 w-10 place-items-center" aria-label={`Öka ${product.name}`} onClick={() => add(product.id, 1)}>
+            <button type="button" className="grid h-9 w-9 place-items-center sm:h-10 sm:w-10" aria-label={`Öka ${product.name}`} onClick={() => add(product.id, 1)}>
               <Plus className="h-4 w-4" />
             </button>
           </div>

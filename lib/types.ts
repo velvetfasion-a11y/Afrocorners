@@ -256,6 +256,7 @@ export interface Database {
   sumup: SumupState;
   offers?: import("./offers").ShopOffer[];
   customers?: import("./offers").CustomerProfile[];
+  leads?: import("./leads").Lead[];
 }
 
 export const STORE_IDS: StoreId[] = ["fittja", "marsta"];

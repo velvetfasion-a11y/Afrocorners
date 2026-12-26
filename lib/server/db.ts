@@ -7,6 +7,7 @@ import { unitPrice } from "../format";
 import { normalizeOffers, pickOffer, stockholmDate, type CustomerProfile, type ShopOffer } from "../offers";
 import { findVariant, variantImage, variantTitle } from "../variants";
 import { applyOrderStock, commitMovement, reverseOrderStock, type CommitResult } from "../inventory";
+import type { Lead } from "../leads";
 import { createSeed } from "../seed";
 import type { Database, Order, Product, SiteContent, StockLogEntry, StockMovementInput, StoreId, SumupState } from "../types";
 import { firebaseAdminApp, usingFirebase } from "./firebase-admin";
@@ -33,6 +34,7 @@ async function readFileDb(): Promise<Database> {
     parsed.sumup ??= createSeed().sumup;
     parsed.offers = normalizeOffers(parsed.offers);
     parsed.customers ??= [];
+    parsed.leads ??= [];
     return parsed;
   } catch {
     const seed = createSeed();
@@ -399,6 +401,36 @@ export async function transitionOrder(orderId: string, status: Order["status"], 
   }
   await saveOrder(next);
   return next;
+}
+
+export async function saveLead(input: Omit<Lead, "id" | "createdAt" | "status">): Promise<Lead> {
+  const lead: Lead = {
+    ...input,
+    id: `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    status: "new",
+    createdAt: new Date().toISOString(),
+  };
+  if (dataMode() === "file") {
+    await queue(async () => {
+      const db = await readFileDb();
+      db.leads = [lead, ...(db.leads ?? [])].slice(0, 2000);
+      await writeFileDb(db);
+    });
+    return lead;
+  }
+  const db = await firestore();
+  await db.collection("leads").doc(lead.id).set(lead);
+  return lead;
+}
+
+export async function listLeads(): Promise<Lead[]> {
+  if (dataMode() === "file") {
+    const db = await readFileDb();
+    return [...(db.leads ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  const db = await firestore();
+  const snap = await db.collection("leads").orderBy("createdAt", "desc").limit(500).get();
+  return snap.docs.map((doc) => doc.data() as Lead);
 }
 
 export async function replaceWithSeed(): Promise<void> {

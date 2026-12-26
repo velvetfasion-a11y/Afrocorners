@@ -401,5 +401,6 @@ export function createSeed(now = new Date()): Database {
     sumup: emptySumup(now),
     offers: defaultOffers(),
     customers: [],
+    leads: [],
   };
 }
