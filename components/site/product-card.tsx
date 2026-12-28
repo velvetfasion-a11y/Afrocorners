@@ -26,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="group flex h-full flex-col">
       <div className="relative overflow-hidden bg-[#F7F7F7]">
         <Link href={`/produkt/${product.slug}`} className="block">
-          <img src={product.images[0]} alt={product.name} className="shop-card-img aspect-[4/5] w-full object-contain p-4" />
+          <img src={product.images[0]} alt={product.name} className="shop-card-img aspect-square w-full object-contain p-2 md:aspect-[4/5] md:p-4" />
         </Link>
         {badge && (
           <span className="absolute left-3 top-3 text-[10px] font-medium uppercase tracking-[0.14em] text-[#111111]">{badge}</span>
@@ -52,10 +52,10 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </div>
-      <h3 className="mt-3 text-[13px] font-normal leading-snug text-[#111111]">
+      <h3 className="mt-2 text-[12px] font-normal leading-snug text-[#111111] md:mt-3 md:text-[13px]">
         <Link href={`/produkt/${product.slug}`}>{product.name}</Link>
       </h3>
-      <p className="mt-1 text-[13px] font-medium text-[#111111]">
+      <p className="mt-1 text-[12px] font-medium text-[#111111] md:text-[13px]">
         {!sized && product.salePrice != null && product.salePrice < product.price && (
           <span className="mr-2 font-normal text-[#666666] line-through">{sek(product.price)}</span>
         )}
@@ -64,9 +64,9 @@ export function ProductCard({ product }: { product: Product }) {
       {sizes.length > 0 && <p className="mt-1 text-[12px] text-[#666666]">{sizes.join(" · ")}</p>}
       <div className="mt-2 md:hidden">
         {sized ? (
-          <Link href={`/produkt/${product.slug}`} className="text-[11px] uppercase tracking-[0.14em] text-[#111111]">+ Välj storlek</Link>
+          <Link href={`/produkt/${product.slug}`} className="inline-flex min-h-[36px] items-center text-[11px] uppercase tracking-[0.12em] text-[#111111]">+ Välj storlek</Link>
         ) : (
-          <button type="button" className="text-[11px] uppercase tracking-[0.14em] text-[#111111]" onClick={addOrChoose}>+ Lägg till</button>
+          <button type="button" className="inline-flex min-h-[36px] items-center text-[11px] uppercase tracking-[0.12em] text-[#111111]" onClick={addOrChoose}>+ Lägg till</button>
         )}
       </div>
     </article>
@@ -78,7 +78,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
     return <p className="border border-[#E5E5E5] px-5 py-12 text-center text-[13px] text-[#666666]">Inga varor här just nu.</p>;
   }
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-4">
+    <div className="grid grid-cols-2 gap-x-2.5 gap-y-5 md:grid-cols-4 md:gap-x-4 md:gap-y-10">
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

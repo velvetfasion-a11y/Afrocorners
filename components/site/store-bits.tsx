@@ -36,7 +36,7 @@ export function StoreCard({ store, now, dense = false }: { store: StoreLocation;
   const week = weeklyHoursSummary(store.hours);
   const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
   return (
-    <article className={`border border-[#E5E5E5] bg-white text-left text-[#111111] ${dense ? "p-4" : "p-6 md:p-8"}`}>
+    <article className={`border border-[#E5E5E5] bg-white text-left text-[#111111] ${dense ? "p-4" : "p-4 md:p-8"}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-[13px] font-medium uppercase tracking-[0.16em]">{store.name.replace("AfroCorner ", "")}</h3>
@@ -48,15 +48,15 @@ export function StoreCard({ store, now, dense = false }: { store: StoreLocation;
       </div>
       <p className="mt-3 text-[13px]">Idag {today}</p>
       {!status.open && <p className="mt-1 text-[13px] text-[#666666]">{status.label}</p>}
-      <ul className="mt-5 text-[13px]">
+      <ul className="mt-3 text-[13px] md:mt-5">
         {week.map((span) => (
-          <li key={span.label} className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] py-2">
+          <li key={span.label} className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] py-1.5 md:py-2">
             <span className="text-[#666666]">{span.label}</span>
             <span>{span.hours}</span>
           </li>
         ))}
       </ul>
-      <a className="mt-5 inline-flex h-11 items-center border border-[#111111] px-4 text-[11px] font-medium uppercase tracking-[0.16em]" href={mapsDirectionsUrl(store.mapsQuery)} target="_blank" rel="noreferrer">
+      <a className="mt-3 inline-flex h-10 items-center border border-[#111111] px-4 text-[11px] font-medium uppercase tracking-[0.16em] md:mt-5 md:h-11" href={mapsDirectionsUrl(store.mapsQuery)} target="_blank" rel="noreferrer">
         Vägbeskrivning
       </a>
     </article>

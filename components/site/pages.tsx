@@ -2,7 +2,7 @@
 
 import { Heart, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { badgeFor, normalizeName, sek } from "@/lib/format";
 import { offerSummary } from "@/lib/offers";
@@ -13,13 +13,12 @@ import { ProductGrid } from "./product-card";
 import { LeadForm } from "./lead-form";
 import { StoreCard, useNow } from "./store-bits";
 import { useShop } from "./shell";
-import { useEffect } from "react";
 
 function PageIntro({ title, text }: { title: string; text?: string }) {
   return (
-    <div className="mb-8">
-      <h1 className="shop-display text-4xl text-[#111111] md:text-5xl">{title}</h1>
-      {text && <p className="mt-2 text-[14px] text-[#666666]">{text}</p>}
+    <div className="mb-5 md:mb-8">
+      <h1 className="shop-display text-[26px] leading-tight text-[#111111] md:text-5xl">{title}</h1>
+      {text && <p className="mt-2 text-[13px] text-[#666666] md:text-[14px]">{text}</p>}
     </div>
   );
 }
@@ -29,7 +28,7 @@ export function CategoryPage({ slug }: { slug: string }) {
   const tile = content.categories.find((item) => item.id === slug);
   const list = products.filter((product) => product.category === slug).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-3 py-6 md:px-6 md:py-10">
       <PageIntro title={tile?.name ?? "Kategori"} />
       <ProductGrid products={list} />
     </div></div>
@@ -40,7 +39,7 @@ export function OffersPage() {
   const { products } = useShop();
   const list = products.filter((product) => product.offer).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-3 py-6 md:px-6 md:py-10">
       <PageIntro title="Aktuella erbjudanden" />
       <ProductGrid products={list} />
     </div></div>
@@ -51,7 +50,7 @@ export function NewsPage() {
   const { products } = useShop();
   const list = products.filter((product) => product.news).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-3 py-6 md:px-6 md:py-10">
       <PageIntro title="Nyheter" />
       <ProductGrid products={list} />
     </div></div>
@@ -69,7 +68,7 @@ export function SearchPage() {
     return needle.length === 0 || haystack.includes(needle);
   });
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-3 py-6 md:px-6 md:py-10">
       <PageIntro title="Sök" text={q ? `Resultat för “${q}”` : "Skriv ett ord i sökfältet."} />
       <ProductGrid products={q ? list : []} />
     </div></div>
@@ -80,7 +79,7 @@ export function FavoritesPage() {
   const { products, favorites } = useShop();
   const list = products.filter((product) => favorites.includes(product.id));
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-3 py-6 md:px-6 md:py-10">
       <PageIntro title="Favoriter" />
       <ProductGrid products={list} />
     </div></div>
@@ -96,6 +95,17 @@ export function ProductPage({ slug }: { slug: string }) {
   const product = products.find((item) => item.slug === slug);
   const [qty, setQty] = useState(1);
   const [variantId, setVariantId] = useState("");
+  const [stickyBar, setStickyBar] = useState(false);
+  const inlineCta = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const node = inlineCta.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setStickyBar(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+    }, { threshold: 0 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [product?.slug]);
   if (!product) return <div className="mx-auto max-w-[1440px] px-4 py-16"><p>Varan finns inte.</p><Link href="/" className="underline">Till startsidan</Link></div>;
   const variants = product.variants ?? [];
   const selectedId = variants.some((variant) => variant.id === variantId) ? variantId : (defaultVariant(product)?.id ?? "");
@@ -114,15 +124,15 @@ export function ProductPage({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="bg-white pb-28 md:pb-16">
-      <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 md:grid-cols-[1.5fr_1fr] md:px-8 md:py-12">
-        <div className="bg-[#F7F7F7] p-6 md:sticky md:top-24 md:self-start">
-          <img src={variantImage(product, variant)} alt={product.name} className="mx-auto aspect-[4/5] w-full object-contain" />
+    <div className={`bg-white md:pb-16 ${stickyBar ? "pb-28" : "pb-8"}`}>
+      <div className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 md:grid-cols-[1.5fr_1fr] md:gap-8 md:px-8 md:py-12">
+        <div className="bg-[#F7F7F7] p-3 md:sticky md:top-24 md:self-start md:p-6">
+          <img src={variantImage(product, variant)} alt={product.name} className="mx-auto aspect-square max-h-[220px] w-full object-contain md:aspect-[4/5] md:max-h-none" />
         </div>
         <div className="md:sticky md:top-24 md:self-start">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#666666]">{content.categories.find((item) => item.id === product.category)?.name}</p>
-          <h1 className="shop-display mt-2 text-4xl text-[#111111] md:text-5xl">{product.name}</h1>
-          <p className="mt-4 text-[15px] font-medium text-[#111111]">
+          <h1 className="shop-display mt-2 text-[22px] leading-tight text-[#111111] md:text-5xl">{product.name}</h1>
+          <p className="mt-3 text-[13px] font-medium text-[#111111] md:mt-4 md:text-[15px]">
             {!variant && product.salePrice != null && product.salePrice < product.price && <span className="mr-2 font-normal text-[#666666] line-through">{sek(product.price)}</span>}
             {sek(price)}
             {badgeFor(product) && <span className="ml-2 text-[11px] uppercase tracking-[0.12em]">{badgeFor(product)}</span>}
@@ -140,10 +150,13 @@ export function ProductPage({ slug }: { slug: string }) {
             </div>
           )}
           {sku && <p className="mt-3 text-[12px] text-[#666666]">SKU {sku}</p>}
-          <ul className="mt-5 space-y-1 text-[13px]">
+          <ul className="mt-4 space-y-1 text-[13px]">
             <li className={storeQty(product, "fittja", variant) > 0 ? "text-[#111111]" : "text-[#666666]"}>{availability("Fittja", storeQty(product, "fittja", variant))}</li>
             <li className={storeQty(product, "marsta", variant) > 0 ? "text-[#111111]" : "text-[#666666]"}>{availability("Märsta", storeQty(product, "marsta", variant))}</li>
           </ul>
+          <button ref={inlineCta} type="button" className="mt-5 h-12 w-full bg-[#111111] text-[11px] font-medium uppercase tracking-[0.16em] text-white md:hidden" onClick={addToBag}>
+            Lägg i varukorg
+          </button>
           <div className="mt-6 hidden items-center gap-3 md:flex">
             <div className="flex items-center border border-[#E5E5E5]">
               <button type="button" className="grid h-12 w-12 place-items-center" aria-label="Minska antal" onClick={() => setQty((value) => Math.max(1, value - 1))}><Minus strokeWidth={1.25} /></button>
@@ -189,7 +202,7 @@ export function ProductPage({ slug }: { slug: string }) {
           <div className="mt-6"><ProductGrid products={related} /></div>
         </div>
       )}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E5E5] bg-white p-3 md:hidden">
+      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E5E5] bg-white p-3 transition-transform duration-300 md:hidden ${stickyBar ? "translate-y-0" : "translate-y-full"}`}>
         <div className="flex items-center gap-2">
           <button type="button" className="grid h-12 w-12 place-items-center border border-[#E5E5E5]" aria-label="Favorit" onClick={() => toggleFavorite(product.id)}>
             <Heart className={`h-5 w-5 ${loved ? "fill-[#111111]" : ""}`} strokeWidth={1.25} />
@@ -203,7 +216,7 @@ export function ProductPage({ slug }: { slug: string }) {
 
 export function CartPage() {
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-10">
       <PageIntro title="Beställning" text="Du betalar inte här. Vi skickar en betalningslänk när vi har sett ordern." />
       <OrderForm />
     </div></div>
@@ -218,7 +231,7 @@ export function StoresPage() {
   const { content } = useShop();
   const now = useNow();
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-10">
       <PageIntro title="Hitta oss" text="Fittja och Märsta. Öppettider, adress och vägbeskrivning." />
       <div className="grid gap-4 md:grid-cols-2">
         {content.stores.map((store) => (
@@ -259,7 +272,7 @@ export function AccountPage() {
   }
 
   return (
-    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-10 md:px-6">
+    <div className="bg-white"><div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-10">
       <PageIntro title="Konto" text="Favoriter, rabatter och tidigare beställningar." />
       {!accountReady && <p className="text-[#666666]">Hämtar kontot…</p>}
       {accountReady && !account && (
