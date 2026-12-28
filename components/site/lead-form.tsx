@@ -93,7 +93,7 @@ export function LeadForm({
       <button
         type="submit"
         disabled={busy}
-        className={`inline-flex h-12 items-center justify-center px-6 text-[11px] font-medium uppercase tracking-[0.16em] disabled:opacity-50 ${tone === "dark" ? "bg-white text-[#111111]" : "bg-[#111111] text-white"}`}
+        className={`inline-flex h-10 items-center justify-center px-6 text-[11px] font-medium uppercase tracking-[0.16em] disabled:opacity-50 md:h-12 ${tone === "dark" ? "bg-white text-[#111111]" : "bg-[#111111] text-white"}`}
       >
         {busy ? "Skickar…" : submitLabel}
       </button>

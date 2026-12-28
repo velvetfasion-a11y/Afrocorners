@@ -157,10 +157,10 @@ export function OrderForm({ compact = false }: { compact?: boolean }) {
                   <Link href={`/produkt/${line.product.slug}`} className="text-[13px]">{variantTitle(line.product, line.variant)}</Link>
                   <p className="text-[13px] text-[#666666]">{sek(line.price)}</p>
                   <div className="mt-2 flex items-center gap-2">
-                    <button type="button" className="grid h-9 w-9 place-items-center border border-[#E5E5E5]" aria-label="Minska" onClick={() => setQty(line.product.id, line.qty - 1, line.variant?.id)}><Minus className="h-4 w-4" strokeWidth={1.25} /></button>
+                    <button type="button" className="grid h-10 w-10 place-items-center border border-[#E5E5E5]" aria-label="Minska" onClick={() => setQty(line.product.id, line.qty - 1, line.variant?.id)}><Minus className="h-4 w-4" strokeWidth={1.25} /></button>
                     <span className="w-5 text-center text-sm">{line.qty}</span>
-                    <button type="button" className="grid h-9 w-9 place-items-center border border-[#E5E5E5]" aria-label="Öka" onClick={() => setQty(line.product.id, line.qty + 1, line.variant?.id)}><Plus className="h-4 w-4" strokeWidth={1.25} /></button>
-                    <button type="button" className="ml-auto text-[11px] uppercase tracking-[0.12em] text-[#666666]" onClick={() => setQty(line.product.id, 0, line.variant?.id)}>Ta bort</button>
+                    <button type="button" className="grid h-10 w-10 place-items-center border border-[#E5E5E5]" aria-label="Öka" onClick={() => setQty(line.product.id, line.qty + 1, line.variant?.id)}><Plus className="h-4 w-4" strokeWidth={1.25} /></button>
+                    <button type="button" className="ml-auto inline-flex min-h-[40px] items-center text-[11px] uppercase tracking-[0.12em] text-[#666666]" onClick={() => setQty(line.product.id, 0, line.variant?.id)}>Ta bort</button>
                   </div>
                 </div>
               </li>

@@ -9,7 +9,9 @@ import type { Product, SiteContent } from "@/lib/types";
 import { cartKey } from "@/lib/variants";
 import { BagDrawer } from "./bag";
 import { useCustomerSession, type ShopAccount } from "./customer-auth";
-import { StoreCard, useNow } from "./store-bits";
+import { storeStatus } from "@/lib/hours";
+import { homepageTiles } from "@/lib/types";
+import { useNow } from "./store-bits";
 
 type Cart = Record<string, number>;
 
@@ -121,23 +123,34 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             <X strokeWidth={1.25} />
           </button>
         </div>
-        <form className="px-4 pt-4" onSubmit={(event) => { event.preventDefault(); onClose(); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
-          <input className="shop-field" placeholder="Sök produkt..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök" />
-        </form>
-        <nav className="mt-2 flex-1 overflow-y-auto px-4">
-          {content.categories.map((category) => (
-            <Link key={category.id} href={category.href} onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">
-              {category.name}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+          <form className="pt-4" onSubmit={(event) => { event.preventDefault(); onClose(); router.push(`/sok?q=${encodeURIComponent(query)}`); }}>
+            <input className="shop-field" placeholder="Sök produkt..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Sök" />
+          </form>
+          <nav className="mt-2">
+            {homepageTiles(content.categories).map((category) => (
+              <Link key={category.id} href={category.href} onClick={onClose} className="flex min-h-[44px] items-center border-b border-[#E5E5E5] text-[12px] uppercase tracking-[0.14em]">
+                {category.name}
+              </Link>
+            ))}
+            <Link href="/konto" onClick={onClose} className="flex min-h-[44px] items-center border-b border-[#E5E5E5] text-[12px] uppercase tracking-[0.14em]">Konto</Link>
+            <Link href="/favoriter" onClick={onClose} className="flex min-h-[44px] items-center border-b border-[#E5E5E5] text-[12px] uppercase tracking-[0.14em]">Favoriter</Link>
+            <Link href="/hitta-oss" onClick={onClose} className="flex min-h-[44px] items-center border-b border-[#E5E5E5] text-[12px] uppercase tracking-[0.14em]">Hitta oss</Link>
+          </nav>
+          <div className="mt-6 space-y-3">
+            {content.stores.map((store) => {
+              const status = storeStatus(store, now);
+              const today = status.todayHours === "Ingen öppettid" ? "stängt" : status.todayHours;
+              return (
+                <p key={store.id} className="text-[12px] uppercase tracking-[0.08em] text-[#111111]">
+                  {store.name.replace("AfroCorner ", "")} · {status.open ? "Öppet" : "Stängt"} · Idag {today}
+                </p>
+              );
+            })}
+            <Link href="/hitta-oss" onClick={onClose} className="inline-flex min-h-[40px] items-center text-[11px] uppercase tracking-[0.14em] underline underline-offset-4">
+              Hitta oss
             </Link>
-          ))}
-          <Link href="/erbjudanden" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Erbjudanden</Link>
-          <Link href="/konto" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Konto</Link>
-          <Link href="/favoriter" onClick={onClose} className="block border-b border-[#E5E5E5] py-4 text-[12px] uppercase tracking-[0.14em]">Favoriter</Link>
-        </nav>
-        <div className="max-h-[42%] space-y-3 overflow-y-auto border-t border-[#E5E5E5] px-4 py-4">
-          {content.stores.map((store) => (
-            <StoreCard key={store.id} store={store} now={now} dense />
-          ))}
+          </div>
         </div>
       </div>
     </div>
@@ -148,14 +161,13 @@ function Footer() {
   const { content } = useShop();
   return (
     <footer className="border-t border-[#E5E5E5] bg-white text-[#111111]">
-      <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-14 md:grid-cols-4 md:px-8">
+      <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 md:grid-cols-4 md:gap-10 md:px-8 md:py-14">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.18em]">Sortiment</p>
           <ul className="mt-4 space-y-2 text-[13px] text-[#666666]">
-            {content.categories.map((category) => (
+            {homepageTiles(content.categories).map((category) => (
               <li key={category.id}><Link href={category.href} className="hover:text-[#111111]">{category.name}</Link></li>
             ))}
-            <li><Link href="/erbjudanden" className="hover:text-[#111111]">Erbjudanden</Link></li>
           </ul>
         </div>
         <div>
